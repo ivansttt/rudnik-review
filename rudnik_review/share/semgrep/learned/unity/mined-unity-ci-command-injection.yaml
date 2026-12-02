@@ -1,0 +1,16 @@
+rules:
+  - id: unity-ci-command-injection
+    metadata: {"rule": "unity-ci-command-injection", "evidence": ["https://github.com/dotnet/maui/pull/35677#discussion_r3395620989", "https://github.com/dotnet/maui/pull/35677#discussion_r3424011262", "https://github.com/dotnet/maui/pull/35677#discussion_r3414427132"]}
+    languages:
+      - regex
+    severity: ERROR
+    message: >-
+      PR- or agent-influenced text is written to the CI log (or interpolated into an
+      inline script) without stripping carriage returns or defanging the Azure DevOps
+      logging-command prefix (##vso[ / ##[), so the value can be interpreted as a
+      pipeline command. Sanitize it first.
+    patterns:
+      - pattern-either:
+          - pattern-regex: 'Write-Host\s+"[^"]*\$line\b'
+          - pattern-regex: 'Write-Host\s+\$currentIntent\b'
+          - pattern-regex: 'requestedFor\s*=\s*"\$\(Build\.RequestedFor\)"'

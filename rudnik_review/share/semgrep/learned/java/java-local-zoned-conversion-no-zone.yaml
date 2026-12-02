@@ -1,0 +1,24 @@
+rules:
+  - id: java-local-zoned-conversion-no-zone
+    languages: [java]
+    severity: WARNING
+    message: >-
+      A LocalDateTime or LocalDate has no time zone, so converting it with Instant.from, ZonedDateTime.from or
+      OffsetDateTime.from always throws DateTimeException (and LocalDateTime.from an Instant throws too). Supply a zone
+      with atZone or ofInstant.
+    pattern-either:
+      - pattern: Instant.from((LocalDateTime $X))
+      - pattern: Instant.from((LocalDate $X))
+      - pattern: ZonedDateTime.from((LocalDateTime $X))
+      - pattern: ZonedDateTime.from((LocalDate $X))
+      - pattern: OffsetDateTime.from((LocalDateTime $X))
+      - pattern: OffsetDateTime.from((LocalDate $X))
+      - pattern: Instant.from(LocalDateTime.$F(...))
+      - pattern: Instant.from(LocalDate.$F(...))
+      - pattern: ZonedDateTime.from(LocalDateTime.$F(...))
+      - pattern: OffsetDateTime.from(LocalDateTime.$F(...))
+      - pattern: LocalDateTime.from((Instant $X))
+      - pattern: LocalDate.from((Instant $X))
+      - pattern: LocalTime.from((Instant $X))
+      - pattern: LocalDateTime.from(Instant.$F(...))
+      - pattern: LocalDate.from(Instant.$F(...))

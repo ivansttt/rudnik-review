@@ -1,0 +1,14 @@
+rules:
+  - id: sql-optional-quote-regex-unbalanced
+    metadata: {"rule": "sql-optional-quote-regex-unbalanced", "evidence": ["https://github.com/sqlfluff/sqlfluff/pull/3104#discussion_r864119147", "https://github.com/sqlfluff/sqlfluff/pull/3104#discussion_r864133599"]}
+    languages:
+      - python
+    severity: WARNING
+    message: Optionally-quoted keyword regex accepts unbalanced quotes
+    patterns:
+      - pattern-either:
+          - pattern: RegexParser($PATTERN, ...)
+          - pattern: StringParser($PATTERN, ...)
+      - metavariable-regex:
+          metavariable: $PATTERN
+          regex: ".*'\\?(AUTO|CSV)'\\?.*"

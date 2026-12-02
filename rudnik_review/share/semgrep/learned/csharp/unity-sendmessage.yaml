@@ -1,0 +1,19 @@
+rules:
+  - id: unity-sendmessage
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      $K("$S") finds its method by name at run time: slow, and renaming the method breaks it without a compile error; call it
+      through an interface or a C# event.
+    patterns:
+      - pattern-inside: |
+          using UnityEngine;
+          ...
+      - pattern-either:
+          - pattern: $K("$S", ...)
+          - pattern: gameObject.$K("$S", ...)
+          - pattern: $Y.gameObject.$K("$S", ...)
+          - pattern: (GameObject $G).$K("$S", ...)
+      - metavariable-regex:
+          metavariable: $K
+          regex: ^(SendMessage|SendMessageUpwards|BroadcastMessage)$

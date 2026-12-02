@@ -1,0 +1,8 @@
+rules:
+  - id: rust-self-contradictory-message
+    metadata: {"rule": "rust-self-contradictory-message", "evidence": ["https://github.com/rust-lang/rust/pull/158645#discussion_r3536995329"]}
+    languages:
+      - rust
+    message: Diagnostic message contradicts itself about the splat index limit
+    severity: ERROR
+    pattern-regex: 'not supported on argument index \d+ or greater, but is on index \d+'

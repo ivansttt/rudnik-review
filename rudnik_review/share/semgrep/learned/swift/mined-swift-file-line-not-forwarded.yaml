@@ -1,0 +1,8 @@
+rules:
+  - id: swift-file-line-not-forwarded
+    metadata: {"rule": "swift-file-line-not-forwarded", "evidence": ["https://github.com/apple/swift-nio/pull/1497#discussion_r417912384", "https://github.com/apple/swift-nio/pull/1497#discussion_r417912455"]}
+    pattern: |
+      $OBJ.makePromise(..., line: #line, ...)
+    message: Passing #line literal to makePromise inside a helper function captures the helper line instead of caller line
+    languages: [swift]
+    severity: INFO

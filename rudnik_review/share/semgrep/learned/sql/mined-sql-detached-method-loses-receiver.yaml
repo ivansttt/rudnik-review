@@ -1,0 +1,18 @@
+rules:
+  - id: sql-detached-method-loses-receiver
+    metadata: {"rule": "sql-detached-method-loses-receiver", "evidence": ["https://github.com/apache/superset/pull/44907#discussion_r4170147622"]}
+    mode: taint
+    languages:
+      - ts
+    message: >-
+      A method is destructured off its owner and passed inside a fresh object
+      literal, so it runs with `this` bound to that literal instead of the
+      original receiver and writes state to the wrong object.
+    severity: ERROR
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: const $X = $OBJ.$METH
+              - pattern: const $X = $OBJ?.$METH
+    pattern-sinks:
+      - pattern: "{ $X }"

@@ -1,0 +1,17 @@
+rules:
+  - id: unity-enum-group-predicate
+    metadata: {"rule": "unity-enum-group-predicate", "evidence": ["https://github.com/ppy/osu/pull/37795#discussion_r3269735251", "https://github.com/ppy/osu/pull/37439#discussion_r3114081176"]}
+    languages:
+      - csharp
+    message: 'Use MatchTypeExtensions.IsMatchmakingType() instead of enumerating MatchType enum members (Matchmaking, RankedPlay).'
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $M != MatchType.Matchmaking && $M != MatchType.RankedPlay
+          - pattern: $M != MatchType.RankedPlay && $M != MatchType.Matchmaking
+          - pattern: $M != Online.Rooms.MatchType.Matchmaking && $M != Online.Rooms.MatchType.RankedPlay
+          - pattern: $M != Online.Rooms.MatchType.RankedPlay && $M != Online.Rooms.MatchType.Matchmaking
+          - pattern: $M != MatchType.Matchmaking
+          - pattern: $M != MatchType.RankedPlay
+          - pattern: $M != Online.Rooms.MatchType.Matchmaking
+          - pattern: $M != Online.Rooms.MatchType.RankedPlay

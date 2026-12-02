@@ -1,0 +1,7 @@
+rules:
+  - id: sql-new-field-missing-default
+    metadata: {"rule": "sql-new-field-missing-default", "evidence": ["https://github.com/apache/superset/pull/32767#discussion_r2006286596"]}
+    languages: [ts]
+    severity: WARNING
+    message: New form_data field is read directly without a backward-compatible default
+    pattern: "value: form_data.$FIELD,"

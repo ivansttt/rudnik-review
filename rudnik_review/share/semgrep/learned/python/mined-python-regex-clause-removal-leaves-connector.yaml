@@ -1,0 +1,12 @@
+rules:
+  - id: python-regex-clause-removal-leaves-connector
+    metadata: {"rule": "python-regex-clause-removal-leaves-connector", "evidence": ["https://github.com/pypa/pip/pull/13659#discussion_r4395405899"]}
+    languages:
+      - python
+    message: re.sub with an empty replacement removes a clause from a formatted requirement or condition string and can leave a dangling connector such as "and" or "or"
+    severity: WARNING
+    patterns:
+      - pattern: re.sub($REGEX, "", $STR)
+      - metavariable-regex:
+          metavariable: $REGEX
+          regex: .*(extra|==|and|or).*

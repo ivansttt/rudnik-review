@@ -1,0 +1,8 @@
+rules:
+  - id: sql-regex-empty-alternative
+    metadata: {"rule": "sql-regex-empty-alternative", "evidence": ["https://github.com/sqlfluff/sqlfluff/pull/2413#discussion_r790120543"]}
+    languages:
+      - python
+    message: A regex quantifies an alternation that contains an empty branch (e.g. (X|)+), allowing an empty match inside a required repetition; use X* instead.
+    severity: WARNING
+    pattern-regex: '\(\[\^\(\\r\\n\)\]\|\)\+'

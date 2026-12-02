@@ -1,0 +1,22 @@
+rules:
+  - id: python-mutable-default-argument
+    metadata: {"rule": "python-mutable-default-argument", "evidence": ["https://github.com/pypa/pip/pull/7394#discussion_r349879314"]}
+    languages: [python]
+    message: Mutable default argument
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          def $F(..., $A=[]):
+            ...
+      - pattern: |
+          def $F(..., $A={}):
+            ...
+      - pattern: |
+          def $F(..., $A=dict()):
+            ...
+      - pattern: |
+          def $F(..., $A=list()):
+            ...
+      - pattern: |
+          def $F(..., $A=set()):
+            ...

@@ -1,14 +1,14 @@
 # Kotlin (spec 1707, 12 Nov 2026): ktlint, its linter and formatter in one, read as SARIF. The release is one script around a jar that runs
 # on the developer's Java, the same file for Linux and macOS; Windows needs the vendor's .bat beside the jar, two files where fetch takes
-# one, so no Windows pin and setup says the gap there. The sha256 is the vendor's (GitHub's release API, 12 Nov 2026); the command lines
-# are from its documentation, not yet run here, and block nothing.
+# one, so no Windows pin and setup says the gap there. The sha256 is the vendor's (GitHub's release API, 12 Nov 2026); nothing blocks.
+# The check's cmd was run on 2 Dec 2026 (spec 2153): ktlint logs on stdout, before its SARIF, so it logs at error only.
 [[tool]]
 name = "ktlint"
 version = "1.8.0"
 stacks = ["kotlin"]
 signals = ["*.kt", "*.kts"]
 globs = ["*.kt", "*.kts"]
-cmd = ["ktlint", "--reporter=sarif", "{files}"]
+cmd = ["ktlint", "--log-level=error", "--reporter=sarif", "{files}"]
 adapter = "sarif"
 blocks = []
 fmt = [["ktlint", "--format", "{files}"]]

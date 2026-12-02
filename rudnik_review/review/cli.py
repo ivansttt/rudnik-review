@@ -3,7 +3,7 @@ developers' code). Nothing of the gate is copied: the plan is analyze.detect's, 
 and the shipped registry says which rules block, the fleet's measurement and never a local choice; a tool's shipped developers' table,
 where it sets `blocks`, says it for a developer's machine (spec 1740). Where the gate passes its container and records folder, this
 passes a local runner and ~/.cache/rudnik-review; a tool that crashes is said where the gate files a fault.
-  rudnik-review setup | update | check [--base REF] [--files PATH...] [--llm] [--local URL[#MODEL]] [--author MODEL] [--format text|json|sarif|github] [--all] [--hook]
+  rudnik-review setup | update | check [--base REF] [--files PATH...] [--llm] [--local URL[#MODEL][,URL#MODEL...]] [--author MODEL] [--format text|json|sarif|github] [--all] [--hook]
   rudnik-review fmt [--files PATH...] [--all]       (spec 1703: each plan tool's formatter on the change; 2 when one failed)
   rudnik-review init [cursor | claude | codex | jetbrains | agents] (spec 1257: Cursor's loop; 1708: Claude Code's plugin; 1709: Codex's hook;
                                                     1710: Junie, the IDE; 1760: AGENTS.md; 1766: alone, each signed)
@@ -17,7 +17,9 @@ Code's `stop_hook_active` on stdin lets the second go: the gate judges after), a
 
 import argparse
 import hashlib
+import http.client
 import importlib.metadata
+import io
 import json
 import math
 import os
@@ -35,14 +37,19 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import Counter
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import redirect_stdout, suppress
+from contextlib import contextmanager, redirect_stdout, suppress
 from functools import cache, partial
 from itertools import accumulate, chain, groupby
 from operator import itemgetter
 from pathlib import Path
 from typing import Any, TypeGuard
+
+try:
+    import fcntl  # 2108: the tier's lock; Windows has none
+except ImportError:
+    fcntl = None
 
 import tomllib
 
@@ -75,6 +82,48 @@ ARCH = "x86_64" if platform.machine().lower() in ("x86_64", "amd64") else "arm64
 PATH = [TOOLS / "venv" / ("Scripts" if WIN else "bin"), TOOLS / "bin"]
 PIN = f"sha256_{platform.machine()}" if OS == "linux" else f"sha256_{OS}_{ARCH}"
 JVM_BUILD = {"image": "agent-jvm", "builds": True}  # builds by mvn or gradle (1880)
+# Spec 2126 (owner, 27 Nov 2026: Error Prone, SpotBugs and Roslyn's analysers "should work by default"): a tool that `builds` runs the
+# change's own build, its code, so it runs only in a podman container of its image's stock base, never on the host: no network, no
+# capability, none of the host's home or environment; the release folder read-only, the developer's Maven and NuGet caches as overlays
+# (`:O`: what the build writes there goes with the container), and the throwaway tree check unpacked the one folder it writes. Its image
+# is built once a base, from the base alone: the C# one adds what analyse reads with, and the packs its offline restore needs.
+BASES = {
+    "agent-jvm": "FROM docker.io/library/maven:3.9-eclipse-temurin-21\n",
+    "agent-dotnet": "FROM mcr.microsoft.com/dotnet/sdk:9.0\nRUN apt-get update && apt-get"
+    " install -y --no-install-recommends jq python3 && rm -rf /var/lib/apt/lists/*\n",
+}
+# Each target's packs and the analyser packages, restored into the image's own packages folder: a pack is a PackageDownload, which NuGet
+# takes from that folder alone, never from a fallback (tried 27 Nov 2026: serilog-expressions' net8.0 asked nuget.org). By project:
+# its SDK, targets, and properties.
+NETS = "net6.0;net7.0;net8.0;net9.0"
+SEEDS = {
+    "lib": (
+        "Microsoft.NET.Sdk",
+        f"{NETS};netstandard2.1;netstandard2.0",
+        "IsTrimmable",
+    ),
+    "exe": ("Microsoft.NET.Sdk", NETS, "OutputType"),
+    "web": ("Microsoft.NET.Sdk.Web", NETS, ""),
+}
+SEEDED = {"IsTrimmable": "true", "OutputType": "Exe"}
+# The developer's caches by where the container reads them, NuGet's where its variable moved it: no other folder of the home, so
+# settings.xml's and NuGet.Config's credentials stay out.
+CACHES = {
+    "/m2": ("", ".m2/repository"),
+    "/nuget": ("NUGET_PACKAGES", ".nuget/packages"),
+}
+BOXED = {
+    "HOME": "/tmp",
+    "MAVEN_CONFIG": "/tmp/.m2",  # the image's own names /root's
+    "MAVEN_OPTS": "-Dmaven.repo.local=/m2",
+    "MAVEN_ARGS": "-o",
+    "NUGET_PACKAGES": "/opt/nuget",
+    "RestoreAdditionalProjectFallbackFolders": "/nuget",
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+    "DOTNET_NOLOGO": "1",
+}
+# The release's tools first on the PATH, before the image's
+BOXED_PATH = 'PATH="$0:$PATH" exec "$@"'
 # A vendor's release asset in its own words for this machine (the [desktop] table's `release`), as structure-tools.sh's release_url names Linux's.
 # system and bits are Trivy's words, its asset says Linux-64bit or macOS-ARM64 (spec 1882, 17 Nov 2026)
 WORDS = dict(
@@ -115,11 +164,26 @@ SCORED = {"logprobs": True, "top_logprobs": 5}
 RULE_ASK = {"response_format": FORMAT} | SCORED
 # 1921 (owner, 18 Nov 2026: "local qwen freely reviewing plus rules reviewing"): the rules are mostly hygiene, so each changed file is
 # also reviewed freely, unthinking, and a thinking model traces each claim; the prototype's kept only real ones over 0.9
-FREE = """Review this change as a principal engineer. The lines below are an excerpt of one file of a project that builds, each led by
+OPENING = """Review this change as a principal engineer. The lines below are an excerpt of one file of a project that builds, each led by
 its number, an added one marked + and a removed one -: a name, type or import not shown is defined elsewhere, so a defect is never that one is undefined
-or missing. Answer one JSON object with at most three defects the change brings in: {"defects": [{"line": 3, "claim": "what is wrong",
-"scenario": "an input or state, what the code should do and what it does"}]}. Ignore style and naming; report none when the change is
-correct: a false alarm costs as much as a missed bug.\n"""
+or missing. """
+CLOSE = "Ignore style and naming; report none when {}: a false alarm costs as much as a missed bug.\n"
+FREE = (
+    OPENING
+    + """Answer one JSON object with at most three defects the change brings in: {"defects": [{"line": 3, "claim": "what is wrong",
+"scenario": "an input or state, what the code should do and what it does"}]}. """
+    + CLOSE.format("the change is correct")
+)
+# 2045 (Fable's review design, 21 Nov 2026): FREE read a removed line as if it still ran, and caught 3 of 7 delete-only bugs of 22 held out
+# against 14 of 15 others; told the - lines are gone, 8 of 10 delete-only bugs of the older track were caught against 1
+DELETED = (
+    OPENING
+    + """The lines marked - are gone: the code no longer runs them. For each removed check, call, assignment, handler or
+override, work out what it guaranteed and which input or state needed it; a defect is that the code left now runs without it. Answer one JSON
+object with at most three defects the removal brings in, each at the line just after the removed ones: {"defects": [{"line": 3, "claim": "what
+the code no longer does", "scenario": "an input or state, what the code did before and what it does now"}]}. """
+    + CLOSE.format("what is left already covers what was removed")
+)
 TRACE = """Trace a reviewer's claim through the code below, an excerpt of one file of a project that builds, each line led by its number,
 an added one marked + and a removed one -: a name, type or import not shown is defined elsewhere. Answer one JSON object, the trace first: {"trace": "the
 lines followed and what they do", "real": true when the code shown misbehaves as the claim's scenario says}. `real` is false when the code already does
@@ -128,16 +192,41 @@ what the claim asks, when the claim misreads the code or rests on code not shown
 # FREE and TRACE give its shape; 1924: at the prototype's temperature 0, a free finding's fingerprint, a hash of the model's prose,
 # holds its dismissal from run to run
 OBJECT = {"response_format": {"type": "json_object"}, "temperature": 0}
-FREE_ASK = OBJECT | {"reasoning_effort": "none"}
+# 2058 (scorecard v13, 22 Nov 2026): 658 of 668 free answers took at most 1947 tokens; 10 looped to the Mac's 32768, 459-1282 s,
+# timed out at 600 s and sent again, the server still generating each: 4096 ends a looping one in about 160 s. 2076 (D3c, 23 Nov 2026,
+# the Mac's gemma-4-31B-it + qwen3.8-27b): no caught bug's answer took over 430 tokens (70 bugs; the pod's 149, 645), a loop is a send's
+# chance alike at either cap, and qwen3.8's at 4096 took 300-810 s under load: 2048 halves each
+FREE_CAP = {"max_tokens": 2048}
+FREE_ASK = OBJECT | {"reasoning_effort": "none"} | FREE_CAP
 # 2024 (the GPU box, 19 Nov 2026): finished traces took at most 11874 tokens, thinking counted; 9 of 37 thought to the 65536 window, 685-1141 s
 TRACE_CAP = {"max_tokens": 12288}
 TRACE_ASK = OBJECT | {"reasoning_effort": "medium"} | SCORED | TRACE_CAP
 # 2036 (scorecard v10, 20 Nov 2026: six claims dropped with KeyError('real'), Csv-1's real bug among them)
 TRACE_ASK["response_format"] = schema({"trace": "string", "real": "boolean"})
 SHORT = TRACE_ASK | {"reasoning_effort": "low"}  # 2017: a cut trace's second ask
+# 2053 (the verifier bake-off, 21 Nov 2026): TRACE's question asked straight, no trace, keeps Java's recall (AUROC 0.81 against 0.83)
+# at a fifth of the time; at 0.6 it found 86 of 102 dev bugs at 91% precision (traced: 90%), 32 of 42 held out at 94% (85%)
+CLAIM, _, ANSWER = TRACE.partition("Answer one JSON object")
+STRAIGHT = (
+    CLAIM
+    + 'Answer one JSON object: {"real": true when the code shown misbehaves as the claim\'s scenario says}. '
+    + ANSWER[ANSWER.index("`real` is false") :]
+)
+STRAIGHT_ASK = (
+    OBJECT
+    | SCORED
+    | {
+        "reasoning_effort": "none",
+        "max_tokens": 20,
+        "response_format": schema({"real": "boolean"}),
+    }
+)
 Server = tuple[str, str]  # a model's URL and name
-FREE_BAR = 0.9  # a traced claim's least chance of `real`
 REGION = 120  # a free review's most lines (1924)
+# 2049: the languages a free review reads; a folder of another project's code; Go's and protoc's mark, .NET's, in a file's first five lines
+LANGUAGES = tomllib.loads((ROOT / "review/free.toml").read_text(encoding="utf-8"))
+VENDORED = {"vendor", "third_party", "node_modules"}
+GENERATED = (b"DO NOT EDIT", b"<auto-generated")
 UNUSED = re.compile(  # an unused assignment's rule:message as its adapter gives it; golangci-lint's SARIF names staticcheck, its message SA4006 (spec 2011); roslyn's S1481 (2027)
     r"(F841|RUF059|unused-variable|ineffassign|wastedassign|reportUnusedVariable|staticcheck:SA4006|S1481):"
 )
@@ -178,6 +267,14 @@ class Run(threading.Event):
         self.late: list[str] = []
         self.last = last
         self.answers: list[object] = []
+        # 2075: the pair's other model, which weighs once more a claim kept at the verifier's cut; 2105: the weights the two cuts sit at
+        # on this server, the verifier's and then the second model's (`placed`): none blocks until they are placed
+        self.second: Server | None = None
+        self.cuts = (math.inf, math.inf)
+        # 2108: the pair's adapter profiles, which weigh a Python or Java claim in the verifier's place, and the lock file each model they
+        # share is asked under
+        self.tier: list[Server] = []
+        self.locks: dict[Server, Path] = {}
 
     def for_last(self, prompt: str) -> bool:  # 2014: a cut claim goes to the last word
         return prompt in self.cut and bool(self.last) and not self.is_set()
@@ -224,9 +321,19 @@ def runner(
     cmd = [local(a) for a in cmd]
     exe = shutil.which(cmd[0], path=env["PATH"]) or cmd[0]
     seconds = float(os.environ.get("RUDNIK_REVIEW_TOOL_SECONDS", "300"))
+    tool = tools().get(cmd[0], {})
+    name = f"rudnik-review-{os.getpid()}-{time.time_ns()}"
+    # 2126: one clock a tool (1732), its image's first build on it too
+    deadline = time.monotonic() + seconds
+    try:
+        boxing = boxed(tool["image"], name, cwd, deadline) if tool.get("builds") else []
+    except subprocess.TimeoutExpired:
+        return 124, "", f"timed out after {seconds:g} s"
+    except (OSError, subprocess.SubprocessError) as e:
+        return 125, "", f"no podman image for {cmd[0]}: {e}"
     try:
         p = subprocess.Popen(
-            [exe, *cmd[1:]],
+            [*boxing, exe, *cmd[1:]],
             cwd=cwd,
             env=env,
             text=True,
@@ -238,7 +345,7 @@ def runner(
         return 127, "", f"{e} (rudnik-review setup installs it)"
     with p:
         try:
-            out, err = p.communicate(timeout=seconds)
+            out, err = p.communicate(timeout=remaining(deadline))
         except subprocess.TimeoutExpired:
             # a tool that hangs held a check, a hook or an MCP call for ever (spec 1732): it and what it started go, its own group on
             # Linux and macOS (jscpd runs under `sh -c`); on Windows the tool itself, all that Python's subprocess can end there.
@@ -249,8 +356,70 @@ def runner(
                 with suppress(ProcessLookupError):
                     os.killpg(p.pid, signal.SIGKILL)
             p.wait()
-            return 124, "", f"timed out after {seconds:g} s"
+            left = unboxed(name) if boxing else ""
+            return 124, "", f"timed out after {seconds:g} s{left}"
     return p.returncode, imaged(out), err
+
+
+def boxed(image: str, name: str, cwd: str, deadline: float) -> list[str]:
+    """The podman words that run a command in <cwd> in a container <name> of <image>'s base (2126), its tag built first if podman has none,
+    by the tool's <deadline> (time.monotonic's): the look and the build share its one clock (review, 27 Nov 2026: each had its own)."""
+    text = based(image)
+    tag = f"rudnik-review-{image}:{hashlib.sha256(text.encode()).hexdigest()[:12]}"
+    if run(["podman", "image", "exists", tag], timeout=remaining(deadline)).returncode:
+        with tempfile.TemporaryDirectory() as empty:  # the build reads nothing here
+            built = ["podman", "build", "-q", "-t", tag, "-f", "-", empty]
+            done = run(built, input=text, timeout=remaining(deadline))
+        if done.returncode:
+            raise OSError(f"podman build {tag} failed: {done.stderr.strip()[-500:]}")
+    words = ["podman", "run", "--rm", "--name", name, "--network", "none"]
+    # podman forwards the host's proxy variables, credentials and all, unless told not to (review, 27 Nov 2026)
+    words += ["--http-proxy=false"]
+    words += ["--cap-drop", "ALL", "--security-opt", "no-new-privileges"]
+    words += ["--security-opt", "label=disable", "--userns", "keep-id", "-w", cwd]
+    words += ["-v", f"{cwd}:{cwd}", "-v", f"{ROOT}:{ROOT}:ro"]
+    for at, (variable, folder) in CACHES.items():
+        held = Path(os.environ.get(variable) or Path.home() / folder)
+        words += ["-v", f"{held}:{at}:O"] if held.is_dir() else ["--tmpfs", at]
+    words += [w for k, v in BOXED.items() for w in ("-e", f"{k}={v}")]
+    return [*words, "--entrypoint", "sh", tag, "-c", BOXED_PATH, str(TOOLS / "bin")]
+
+
+def remaining(deadline: float) -> float:
+    """The seconds left before <deadline> (time.monotonic's), none once it passed."""
+    return max(deadline - time.monotonic(), 0)
+
+
+def unboxed(name: str) -> str:
+    """'' once podman removed container <name> of a tool past its time (2126: the client gone, the build in it may run on), else what the
+    tool's line adds: the container named, so the developer can end it, and podman's words."""
+    try:
+        done = run(["podman", "rm", "-f", "-i", "-t", "0", name], timeout=60)
+        why = done.stderr.strip()[-200:] if done.returncode else ""
+    except (OSError, subprocess.SubprocessError) as e:
+        why = str(e)
+    return why and f"; its container {name} may run on: {why}"
+
+
+def based(image: str) -> str:
+    """<image>'s Containerfile: its base, and for C# each of SEEDS restored into /opt/nuget with the 1247 fragment's analyser packages."""
+    if image != "agent-dotnet":
+        return BASES[image]
+    pins = tomllib.loads(analyze.assembled(findings.REGISTRY)).get("agent-dotnet", {})
+    held = (a.rsplit(":", 1) for a in pins.get("analysers", []))
+    refs = "".join(f'<PackageReference Include="{p}" Version="{v}" />' for p, v in held)
+    made = []
+    for n, (sdk, nets, key) in SEEDS.items():
+        set_ = f"<{key}>{SEEDED[key]}</{key}>" if key else ""
+        props = f"<TargetFrameworks>{nets}</TargetFrameworks>{set_}"
+        project = f'<Project Sdk="{sdk}"><PropertyGroup>{props}</PropertyGroup>'
+        made.append(
+            f"mkdir -p /seed/{n} && echo '{project}<ItemGroup>{refs}</ItemGroup>"
+            f"</Project>' > /seed/{n}/{n}.csproj && dotnet restore /seed/{n}"
+            " --packages /opt/nuget -p:NuGetAudit=false"
+        )
+    seeded = " && ".join(made)
+    return f"{BASES[image]}RUN {seeded} && rm -rf /seed /root/.nuget && chmod -R a+rwX /opt/nuget\n"
 
 
 def imaged(out: str) -> str:
@@ -323,6 +492,18 @@ def here(wanted: D, tree: Path) -> tuple[D, list[str]]:
     off = [n for n in kept if not built and JVM_BUILD.items() <= registry[n].items()]
     if off:
         print(f"not checked here: {', '.join(off)} (needs {build})", file=sys.stderr)
+    builds = [n for n in kept if n not in off and registry[n].get("builds")]
+    # 2126: a tool of a Mac's own build (infer's osx-arm64) cannot run in the Linux container
+    mac = OS != "linux"
+    native = [n for n in builds if mac and "release_darwin" in desktop().get(n, {})]
+    if native:
+        why = "its macOS build cannot run in the Linux container"
+        print(f"not checked here: {', '.join(native)} ({why})", file=sys.stderr)
+        off, builds = off + native, [n for n in builds if n not in native]
+    if builds and not shutil.which("podman"):  # 2126: never built on the host
+        why = "they build the change, which runs only in a podman container, and podman is not on PATH"
+        print(f"not checked here: {', '.join(builds)} ({why})", file=sys.stderr)
+        off += builds
     return {**wanted, "tools": [n for n in kept if n not in off]}, unset
 
 
@@ -538,36 +719,51 @@ def update(_: argparse.Namespace) -> int:
 
 def fetch(name: str, tool: D) -> None:
     """The vendor's binary into the tool folder, refused unless its sha256 is the registry's. A distribution's `folder` is kept whole as
-    <tools>/<name>, at another version replaced: PMD's bin/pmd starts the jars in the lib/ beside it (spec 1858, 17 Nov 2026)."""
+    <tools>/<name>, at another version `swapped`: PMD's bin/pmd starts the jars in the lib/ beside it (spec 1858, 17 Nov 2026)."""
     version, pin = tool["version"], tool[PIN]
     asset = tool.get(f"release_{OS}", tool["release"]).format(v=version, **WORDS)
     url, exe = f"https://github.com/{asset}", name + WORDS["exe"]
     to = TOOLS / name if "folder" in tool else PATH[1] / exe
     data = downloaded(name, url, pin)
-    with tempfile.TemporaryDirectory() as d:
+    with swapped(to) as new, tempfile.TemporaryDirectory() as d:
         (got := Path(d, url.rpartition("/")[2])).write_bytes(data)
         if got.suffix in (".zip", ".gz", ".tgz", ".xz"):  # else the asset is it
             shutil.unpack_archive(got, d)
             got = next(Path(d).rglob(tool.get("folder", exe).format(v=version)))
-        shutil.rmtree(to, ignore_errors=True)  # the folder at another version
-        shutil.move(got, to)
+        shutil.move(got, new)
     for x in [to, *to.glob("bin/*")]:  # a zip unpacks with no modes
         x.chmod(0o755)
     print(f"{name} {version}: {to}")
 
 
 def jars(name: str, central: dict[str, str]) -> None:
-    """Each jar the image takes from Maven Central, by its URL and sha256, into <tools>/<name>, which keeps no other version (spec 1871)."""
-    shutil.rmtree(to := TOOLS / name, ignore_errors=True)
-    to.mkdir()
-    for url, pin in central.items():
-        (to / url.rpartition("/")[2]).write_bytes(downloaded(name, url, pin))
+    """Each jar the image takes from Maven Central, by its URL and sha256, into <tools>/<name>, `swapped`, so it keeps no other version
+    (spec 1871) and one jar refused keeps the install there was (spec 2063)."""
+    with swapped(to := TOOLS / name) as got:
+        got.mkdir()
+        for url, pin in central.items():
+            (got / url.rpartition("/")[2]).write_bytes(downloaded(name, url, pin))
     print(f"{name}: {to}")
 
 
+@contextmanager
+def swapped(to: Path) -> Iterator[Path]:
+    """A path beside <to> for an install to fill, then put in <to>'s place; one that raises leaves <to> as it was and nothing beside it
+    (specs 2063, 2064, 22 Nov 2026: a refused fetch, after the old install was removed, left Java no error-prone and semgrep no rules)."""
+    to.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=to.parent) as d:
+        yield (new := Path(d, to.name))
+        shutil.rmtree(to, ignore_errors=True)  # a folder at another version
+        os.replace(new, to)
+
+
 def downloaded(name: str, url: str, pin: str) -> bytes:
-    """The whole <url> as it is, refused unless its sha256 is <pin>."""
-    data = urllib.request.urlopen(url, timeout=300).read()
+    """The whole <url> as it is, refused unless its sha256 is <pin>; one that cannot be had, or comes cut short, is refused naming it (spec 2063)."""
+    try:  # a 403, no network, a timeout; an answer cut short (IncompleteRead: not an OSError, and its repr names it, its str barely)
+        data = urllib.request.urlopen(url, timeout=300).read()
+    except (OSError, http.client.HTTPException) as e:
+        why = e if isinstance(e, OSError) else repr(e)
+        raise Refused(f"{name}: {url}: {why}") from e
     if (sha := hashlib.sha256(data).hexdigest()) != pin:
         raise Refused(f"{name}: {url} has sha256 {sha}, expected sha256 {pin}")
     return data
@@ -592,25 +788,26 @@ def checkout(name: str, tool: D) -> None:
     """The tool's rules at their pinned commit into the tools folder, as the Containerfile fetches the image's, once a release: only the
     folders it names, since semgrep reads the whole folder and a root file such as .pre-commit-config.yaml fails its scan (spec 1741,
     12 Nov 2026). Refused unless HEAD is the commit, git's own check. Kept only at the commit with the folders it names: an upgrade that
-    names more at the same commit checks them out again (spec 1856, 16 Nov 2026)."""
+    names more at the same commit checks them out again (spec 1856, 16 Nov 2026). `swapped`: a fetch that fails keeps the rules there
+    were (spec 2064)."""
     commit, at = tool["rules_commit"], ["git", "-C", RULES]
     head, listed = [*at, "rev-parse", "HEAD"], [*at, "sparse-checkout", "list"]
     kept = RULES.is_dir() and run(head).stdout.strip() == commit
     if kept and run(listed).stdout.split() == tool["rules_folders"]:
         return
-    shutil.rmtree(RULES, ignore_errors=True)
-    for step in (
-        ["init", "-q", RULES],
-        ["-C", RULES, "sparse-checkout", "set", "--no-cone", *tool["rules_folders"]],
-        ["-C", RULES, "fetch", "-q", "--depth", "1", tool["rules"], commit],
-        ["-C", RULES, "checkout", "-q", "FETCH_HEAD"],
-    ):
-        if (done := run(["git", *step])).returncode:
-            raise Refused(
-                f"{name}: no rules at {commit} from {tool['rules']}: {done.stderr.strip()}"
-            )
-    if (got := run(head).stdout.strip()) != commit:
-        raise Refused(f"{name}: {tool['rules']} gave {got}, expected {commit}")
+    with swapped(RULES) as got:
+        for step in (
+            ["init", "-q", got],
+            ["-C", got, "sparse-checkout", "set", "--no-cone", *tool["rules_folders"]],
+            ["-C", got, "fetch", "-q", "--depth", "1", tool["rules"], commit],
+            ["-C", got, "checkout", "-q", "FETCH_HEAD"],
+        ):
+            if (done := run(["git", *step])).returncode:
+                raise Refused(
+                    f"{name}: no rules at {commit} from {tool['rules']}: {done.stderr.strip()}"
+                )
+        if (was := run(["git", "-C", got, *head[3:]]).stdout.strip()) != commit:
+            raise Refused(f"{name}: {tool['rules']} gave {was}, expected {commit}")
     print(f"{name} rules {commit[:12]}: {RULES}")
 
 
@@ -628,14 +825,22 @@ def found(
     diff = run(
         ["git", "diff", "--no-renames", mb, rev], text=False, check=True
     ).stdout.decode(errors="replace")
-    with tempfile.TemporaryDirectory() as d:
+    # 2126: the tree in the home, which a Mac's podman machine shares
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=CACHE) as d:
         tree = unpack(rev, Path(d, "head"))
         planned, later = shallow(plan(tree, rev), getattr(a, "deep", False))
+        # 2146 (1 Dec 2026): an edit's check runs the tools that can block alone; pylint and vulture read the whole tree (18 s warm against 4-8 s)
+        if getattr(a, "blocking", False):
+            planned = {
+                **planned,
+                "tools": [n for n in planned["tools"] if shipped.get(n)],
+            }
         wanted, unset = here(planned, tree)
         reads = lambda t: findings.inputs(tree, wanted, t, names, tools()[t]["globs"])
         unset = list(filter(reads, unset))
         pool, stacks = ThreadPoolExecutor(1), list(wanted["stacks"])
-        pending = pool.submit(lane, a, diff, rev, stacks)
+        pending = pool.submit(lane, a, diff, mb, rev, stacks)
         pool.shutdown(wait=False)
         head: D = findings.run(tree, wanted, names, runner, CACHE, together=True)
         checkout = partial(unpack, mb, Path(d, "base"))
@@ -901,26 +1106,72 @@ def check(a: argparse.Namespace) -> int:
     return exit_code(rows, unchecked=bool(unchecked))
 
 
-def lane(a: argparse.Namespace, diff: str, rev: str, stacks: list[str]) -> list[D]:
-    """--local's findings on the change, none without it: <diff>, <rev> the tree analysed, whose files it reviews freely (1921), and <stacks>' rules."""
+def lane(
+    a: argparse.Namespace, diff: str, mb: str, rev: str, stacks: list[str]
+) -> list[D]:
+    """--local's findings on the change, none without it: <diff>, <rev> the tree analysed, whose files it reviews freely (1921), and <stacks>' rules;
+    those the developer dismissed, or like three they did, not listed (`familiar`, the commit messages since <mb>)."""
     if not getattr(a, "local", None):
         return []
     # 1934: a measured rule alone, thin or not once the corpus measured it `local` (1905)
     books = laptop(findings.books(stacks), findings.measured)
     # 1924: the variable is --local's default alone: by itself it refused every plain check
     env = os.environ.get("RUDNIK_REVIEW_LOCAL_VERIFIER", "")
-    return hosted(a.local, diff, books, rev, a.local_verifier or env)
+    found = hosted(a.local, diff, books, rev, a.local_verifier or env)
+    return familiar(found, run(["git", "log", "--format=%B", f"{mb}..HEAD"]).stdout)
+
+
+# 2104 (seat F1's idea 16, 24 Nov 2026; the DEV claim bank's three runs of the same 115 cases, each judged with the other two runs' false listed
+# claims dismissed: a note sharing with three or more of them 0.3 or more of the words either holds was a false claim 14 times of 148, a right one
+# never of 293; at 0.2, 3 right ones went): how alike a dismissed claim and a note are, and how many such keep a note from the list
+ALIKE, DISMISSED = 0.3, 3
+# a run led by a digit is a word too: "123" (the review, 25 Nov 2026)
+TOKENS = re.compile(r"[a-z0-9_]{3,}")
+
+
+def familiar(rows: list[D], log: str) -> list[D]:
+    """<rows>, --local's findings, less each note (a row that does not block) a NOTE-WRONG line of <log> answers by its fingerprint's start,
+    or this branch dismissed before, or `alike` DISMISSED or more of the claims .rudnik/wrong.json remembers, any branch's: the developer's
+    word, on their box, asked of no model. An answered note is remembered with its why and its claim (`kept`). A blocking row stays
+    whatever was said; the notes not listed are counted in one line."""
+    answers = re.findall(findings.NOTE_WRONG, log)
+    for r in rows:
+        why = next((w for fp, w in answers if r["fingerprint"].startswith(fp)), "")
+        if why and not r["blocking"]:
+            said = {"why": why, "said": r["claim"]}
+            kept(WRONG, f"{branch()} {r['fingerprint']}", said)
+    gone, held = upheld(), remembered(WRONG).values()
+    dismissed = [words(v["said"]) for v in held if isinstance(v, dict)]
+    out = [
+        r
+        for r in rows
+        if r["blocking"]
+        or not (r["fingerprint"] in gone or alike(words(r["claim"]), dismissed))
+    ]
+    if left := len(rows) - len(out):
+        failed(f"{left} notes you dismissed, or like {DISMISSED} you did, not listed")
+    return out
+
+
+def words(text: str) -> set[str]:
+    return set(TOKENS.findall(text.lower()))
+
+
+def alike(note: set[str], dismissed: list[set[str]]) -> bool:
+    """2104: <note>'s words share ALIKE of their union or more with DISMISSED or more of the <dismissed> claims' words."""
+    close = [s for s in dismissed if len(s & note) >= ALIKE * len(s | note) > 0]
+    return len(close) >= DISMISSED
 
 
 def printed(a: argparse.Namespace, rows: list[D], checked: str) -> None:
-    """check's rows in its --format, on stderr for the hook; the text ends in what was checked (spec 1866), ruff's unproven notes counted
-    by rule, most first, ties in name order (spec 1869: Counter.most_common keeps a tie in the order it met it); blocking counts places
+    """check's rows in its --format, on stderr for the hook; the text ends in what was checked (spec 1866), analysers' unproven notes
+    counted by tool and rule (spec 2046), most first, ties in name order (spec 1869: Counter.most_common keeps a tie in the order it met it); blocking counts places
     to fix (spec 2005, 19 Nov 2026: basedpyright's and ruff's lines for one typo read "2 blocking")."""
     listed = [r for r in rows if not unlisted(a, r)]
-    hidden = Counter(sorted(r["rule"] for r in rows if unlisted(a, r)))
+    hidden = Counter(sorted(f"{r['tool']} {r['rule']}" for r in rows if unlisted(a, r)))
     lines = [*map(command if a.format == "github" else said, listed)]
-    tally = ", ".join(f"{rule} x{n}" for rule, n in hidden.most_common())
-    lines += [f"notes not listed: ruff {tally} (--all lists them)"] if tally else []
+    tally = ", ".join(f"{note} x{n}" for note, n in hidden.most_common())
+    lines += [f"notes not listed: {tally} (--all lists them)"] if tally else []
     stops = [(r["file"], r.get("line")) for r in filter(itemgetter("blocking"), rows)]
     more = f", {hidden.total()} not listed" if tally else ""
     counts = f": {len(set(stops))} blocking, {len(listed) - len(stops)} notes{more}"
@@ -931,10 +1182,10 @@ def printed(a: argparse.Namespace, rows: list[D], checked: str) -> None:
 
 
 def unlisted(a: argparse.Namespace, r: D) -> bool:
-    """A note the text counts by rule without --all (spec 1869): ruff's, its rule not in `blocks`, where spec 1626's precision pass puts
-    a rule it proved (owner, 17 Nov 2026: 245 of a day's 268 notes were ruff's); a model's finding is never one."""
-    ruffs = r.get("tool") == "ruff" and "source" not in r
-    return a.format == "text" and not a.all and ruffs and not r["blocking"]
+    """A note the text counts by rule without --all (spec 1869): any analyser's row that does not block. A blocking row is a rule spec
+    1626's pass proved or the registry chose; a note is a rule nobody proved, and hygiene read beside bugs costs the developer the bugs
+    (spec 2046, 21 Nov 2026: 11 of 32 lines on 22 held-out bugs were notes, one right). A model's finding is never one."""
+    return a.format == "text" and not a.all and "source" not in r and not r["blocking"]
 
 
 def command(r: D) -> str:
@@ -1256,6 +1507,7 @@ def answered(reply: str, rows: list[D]) -> list[D]:
             "claim": f"{said(r)} is wrong",
             "scenario": why,
             "fingerprint": r["fingerprint"],
+            "said": r.get("claim", ""),
         }
         for fp, why in re.findall(findings.NOTE_WRONG, reply)
         for r in rows
@@ -1265,7 +1517,7 @@ def answered(reply: str, rows: list[D]) -> list[D]:
 
 
 # An upheld answer drops its finding on its branch: "<branch> <fingerprint>" in .rudnik/wrong.json, one key each, so two sessions' hooks
-# never write over each other's (spec 1669)
+# never write over each other's (spec 1669); its value the answer's why and the finding's claim, which `familiar` reads (2104)
 WRONG = "wrong.json"
 
 
@@ -1279,7 +1531,8 @@ def dropped(answers: list[D]) -> None:
     """Each upheld answer kept, under this branch."""
     for x in answers:
         if x.get("verdict") == "confirm":
-            kept(WRONG, f"{branch()} {x['fingerprint']}", x["scenario"])
+            why = {"why": x["scenario"], "said": x["said"]}
+            kept(WRONG, f"{branch()} {x['fingerprint']}", why)
 
 
 def upheld() -> set[str]:
@@ -1317,7 +1570,9 @@ def claude(a: argparse.Namespace) -> int:
 def edited(event: D) -> D:
     """The analysers alone on the edited file: no model asked."""
     rows, *_ = found(
-        argparse.Namespace(base=None, files=[event["tool_input"]["file_path"]])
+        argparse.Namespace(
+            base=None, files=[event["tool_input"]["file_path"]], blocking=True
+        )
     )
     stops = [r for r in rows if r["blocking"]]
     return {"decision": "block", "reason": FOLLOWUP + listed(stops)} if stops else {}
@@ -1636,27 +1891,41 @@ def hosted(
     model, not this one. A failed request is sent once more (1958), and a second failure is said once with <where> and stops the lane. 1883: a hunk's rules are asked
     in a row by one worker, the hunk before each question, so the server's prompt cache keeps the text they share. 1921: given <rev>, the
     tree analysed, each changed code file is also reviewed freely, its claims traced by <judge>'s model or else <where>'s, in the same
-    pool and stop; the corpus, which measures rules, gives none."""
+    pool and stop; the corpus, which measures rules, gives none. 2065: <where> may name several
+    finders, comma-separated, each asked to review each region freely; a line's claims are traced in <where>'s order until one is kept.
+    2068: a <where> of one URL naming no model asks the adopted pair where its server lists both (`finders`).
+    2075: a claim of the pair blocks when both its models weigh it real at their cuts (`seconded`, `traced`), 2105: placed by the pack.
+    2108: where the server lists the pair's PROFILES, they weigh a claim of a language with a `profiled` bar in the verifier's place
+    (`profiled`, `traced`)."""
     asks, free = triggered(hunks(diff), books), regions(diff, rev)
     if off() or not (asks or free):
         return []
     try:
-        reviewer = endpoint(where, "--local")
-        verifier = endpoint(judge, "--local-verifier") if judge else reviewer
+        # 2065: several finders, URL#MODEL,URL#MODEL: each reviews each region, the rule questions the first's
+        reviewers, verifier = finders(where, judge)
+        reviewer = reviewers[0]
         width = int(os.environ.get("RUDNIK_REVIEW_LOCAL_WIDTH") or 4)
         conf = tomllib.loads(CONF.read_text()) if CONF.is_file() else {}
         stop = Run(conf.get("verifier"))
+        stop.second = seconded(reviewers, verifier)
+        if tier := profiled(stop.second, verifier):  # 2108: the trained verifier
+            stop.tier, stop.locks = tier, locked(tier)
+        # 2105: 2075's cuts, at the pack's rank as this server weighs it
+        if stop.second:
+            cuts = placed(verifier, stop, width), placed(stop.second, stop, width)
+            stop.cuts = cuts
         ask = partial(applies, *reviewer, stop)
         jobs = [partial(map, ask, list(g)) for _, g in groupby(asks, itemgetter(1))]
         with ThreadPoolExecutor(width) as pool:
             # 1957: every rule question and free review is answered before any trace, so each model is loaded once a check
             asked = pool.map(lambda job: [*job()], jobs)
-            claims = pool.map(partial(freely, reviewer, verifier, stop), free)
+            pairs = [(r, region) for region in free for r in reviewers]
+            claims = pool.map(lambda p: freely(p[0], verifier, stop, p[1]), pairs)
             found = [*chain.from_iterable(asked)]
-            found += pool.map(lambda trace: trace(), [*chain.from_iterable(claims)])
+            found += pool.map(first_kept, by_line(chain.from_iterable(claims)))
         if stop.cut:  # 1947: no room is no refutation, and said once for the run, not as a malformed answer per claim
             failed(
-                f"{len(stop.cut)} claims the verifier had no room to answer: its max_tokens, {TRACE_CAP['max_tokens']}, reached"
+                f"{len(stop.cut)} claims the verifier had no room to answer: its max_tokens reached"
             )
         if late := len(stop.late):  # 2017, 2028: answers the server missed
             failed(f"{late} requests the local server did not answer, skipped")
@@ -1664,18 +1933,242 @@ def hosted(
             failed(f"{missed} claims unanswered by review.toml's verifier, kept")
         return findings.capped([x for x in found if x], books)
     except (OSError, ValueError, LookupError, TypeError) as e:
-        named = " or ".join(w.partition("#")[0] for w in filter(None, (where, judge)))
-        raise Refused(f"{named} gave no answer: {e!r}") from e
+        urls = " or ".join(w.partition("#")[0] for w in filter(None, (where, judge)))
+        raise Refused(f"{urls} gave no answer: {e!r}") from e
 
 
-def endpoint(where: str, flag: str) -> tuple[str, str]:
+def by_line(
+    traces: Iterable[partial[D | None]],
+) -> list[list[partial[D | None]]]:
+    """2065: <traces>, freely's, by the line their claim is at (its region's file and the defect's line), in the order met."""
+    lines: dict[tuple[str, int], list[partial[D | None]]] = {}
+    for trace in traces:
+        region, defect = trace.args[-2:]
+        lines.setdefault((region["file"], defect["line"]), []).append(trace)
+    return [*lines.values()]
+
+
+def first_kept(traces: list[partial[D | None]]) -> D | None:
+    """2065: the finding of the first of a line's <traces> the verifier keeps, or none; those after it are not asked."""
+    return next((x for trace in traces if (x := trace()) is not None), None)
+
+
+# 2068 (22 Nov 2026: gemma-4-31B-it and Qwen3.8-27B finding, Qwen3.8-27B verifying, caught 65 and 72 of 85 held-out and fresh
+# bugs where gemma alone caught 58 and 58): the local setup a server serving both is asked, by `named`'s names, finders in this order
+PAIR = ("gemma-4-31b-it", "qwen3.8-27b")
+
+
+def finders(where: str, judge: str) -> tuple[list[Server], Server]:
+    """--local's finders and its verifier: <where>'s URL[#MODEL]s, comma-separated (2065), traced by <judge>'s model or else the first's.
+    2068: one URL naming no model, whose /models lists both of PAIR (of several ids of a name, the one that is it, else the first: oMLX's
+    `qwen3.8-27b` beside its `Qwen3.8-27B-8bit`), has them find in PAIR's order and the second trace when no <judge> is given; a server listing fewer (a box with the memory for one model) is asked its first alone, as before.
+    """
+    if "#" in where or "," in where:
+        reviewers = [finder(w) for w in where.split(",")]
+        return reviewers, endpoint(judge, "--local-verifier") if judge else reviewers[0]
+    listed = unprofiled(offered(where, "--local"))
+    names = {named(m): m for m in reversed(listed)}
+    names |= {m.lower(): m for m in reversed(listed) if m.lower() in PAIR}
+    reviewers = [(where, names[n]) for n in PAIR if n in names]
+    reviewers = reviewers if len(reviewers) == len(PAIR) else [(where, listed[0])]
+    return reviewers, endpoint(judge, "--local-verifier") if judge else reviewers[-1]
+
+
+def unprofiled(listed: list[str]) -> list[str]:
+    """2108: the model ids a server <listed> (`offered`) but its profiles, `<listed id>:<name>`, which find nothing."""
+    return [m for m in listed if m.rpartition(":")[0] not in listed]
+
+
+def finder(where: str) -> Server:
+    """2108: one of --local's URL[#MODEL]s as a finder (`endpoint`), never a profile: one it names is refused, and a URL naming no
+    model takes the first its server lists that is no profile. 2109: a profile is told by every id listed, a profile's own profile too."""
+    url, _, model = where.partition("#")
+    listed = offered(url, "--local")
+    if (base := model.rpartition(":")[0]) in listed:
+        raise Refused(
+            f"--local {where} names a profile of {base}, which finds nothing: name its model"
+        )
+    return url, model or unprofiled(listed)[0]
+
+
+# 2075 (seat D3j, 23 Nov 2026: on 41 new bugs and 30 clean commits, the claims Qwen3.8-27B weighed real at 0.70 or over and gemma-4-31B-it,
+# asked the same STRAIGHT question, at 1 - 1e-8 or over were 29 of 29 right and held 17 of the bugs, where all of the pair's listed claims
+# were 65 of 86). 2105 (seat PROD1, 25 Nov 2026; seat D3k's replay of fresh-2's 100 listed claims and fresh-3's 86, the very requests asked
+# of the pod's FP8 pair and of a Mac's 4-bit pair, whose gemma weighs about 1.4 nats lower): a cut is a share of a pack, as a quantisation
+# moves every weight. 2075's weights kept 41 of fresh-2's 99 distinct claims each on the pod; at the weights keeping 41 of them on the Mac (Qwen3.8
+# 0.80, gemma 1 - 6e-8) the tier held 19 of fresh-3's 41 bugs at 31 of 31 rows right, where 2075's weights held 10 at 17 of 17 there (the
+# pod: 17 at 29 of 29). PACK is those claims, 99 once two alike are one, their repositories' licences permissive; KEEP how many each cut keeps.
+PACK, KEEP = ROOT / "review/pack.jsonl", 41
+
+
+def placed(server: Server, stop: Run, width: int) -> float:
+    """2105: the weight <server>'s model gives the KEEP-th of PACK's claims it weighs most real, each asked STRAIGHT as a claim is (`weight`),
+    <width> at a time, once a server URL, model id (a quantisation is its own id), question and pack: a whole weighing is kept in CACHE/pack.
+    With fewer than KEEP weighed the cut is past every weight, so no claim blocks, and that is said."""
+    rows = [json.loads(line) for line in PACK.read_text(encoding="utf-8").splitlines()]
+    key = hashlib.sha256(json.dumps([*server, STRAIGHT, rows]).encode()).hexdigest()
+    held = CACHE / "pack" / f"{key[:32]}.json"
+    weights = weighing(held, len(rows))
+    if weights is None:
+        failed(f"{server[1]} weighs the pack's {len(rows)} claims once, its cut's rank")
+        ask = lambda r: weight(server, stop, STRAIGHT + r["text"])
+        with ThreadPoolExecutor(width) as pool:
+            said = [w for w in pool.map(ask, rows) if w is not None]
+        weights = sorted(said, reverse=True)
+        if len(weights) == len(rows):  # whole, and put in place whole: never read torn
+            held.parent.mkdir(parents=True, exist_ok=True)
+            new = held.with_name(f"{held.name}.{os.getpid()}")
+            new.write_text(json.dumps(weights))
+            os.replace(new, held)
+    if len(weights) < KEEP:
+        failed(f"{server[1]} weighed {len(weights)} pack claims: no claim blocks")
+        return math.inf
+    return weights[KEEP - 1]
+
+
+def weighing(held: Path, rows: int) -> list[float] | None:
+    """2105: the weights of a whole weighing kept at <held>, highest first; none when it is missing, torn or not <rows> numbers (the build's
+    review, 25 Nov 2026: a torn file refused every later check), so the pack is weighed anew and the file replaced. A weight is a JSON
+    number from 0 to 1: a boolean or string is none, and an integer past a float's range reads as inf, out of range, not a crash."""
+    try:
+        kept = json.loads(held.read_text(encoding="utf-8"), parse_int=float)
+    except (OSError, ValueError):
+        return None
+    whole = (
+        isinstance(kept, list)
+        and len(kept) == rows
+        and all(isinstance(w, float) and 0 <= w <= 1 for w in kept)
+    )
+    return sorted(kept, reverse=True) if whole else None
+
+
+def seconded(reviewers: list[Server], verifier: Server) -> Server | None:
+    """2075: the model that weighs a claim once more, gemma-4-31B-it of PAIR when it finds and Qwen3.8-27B traces; none in any other setup."""
+    if named(verifier[1]) != PAIR[1]:
+        return None
+    return next((r for r in reviewers if named(r[1]) == PAIR[0]), None)
+
+
+def weight(
+    server: Server,
+    stop: Run,
+    prompt: str,
+    weigh: Callable[[D, str], float | None] | None = None,
+    late: int = 3,
+) -> float | None:
+    """2075: <server>'s model's weight of `real` in its answer to <prompt>, asked STRAIGHT as the verifier was (2105: a pack's claim too);
+    none without an answer or logprobs. Its failure is the claim's tier alone: it is never dropped for it, and a cut answer is no claim's cut.
+    2108: by <weigh>, else `p_yes`, in <late> sends (`chat`)."""
+    cut = prompt in stop.cut
+    try:
+        said = chat(*server, stop, prompt, STRAIGHT_ASK, late=late)
+        return None if said is None else (weigh or p_yes)(said[1], "real")
+    except (OSError, ValueError, LookupError, TypeError, AttributeError) as e:
+        failed(f"{server[1]} weighing a claim: {e!r}")
+        return None
+    finally:
+        if not cut:
+            stop.cut.discard(prompt)
+
+
+# 2108 (V9i, 24 Nov 2026: V9b's LoRA verifiers of the pair, served by the Mac's oMLX as profiles of its own 4-bit models, weigh as on a
+# GPU server; V10-T2, 26 Nov 2026, on fresh-6's 180 new bugs: their mean logit at free.toml's `profiled` bars kept Python's and Java's
+# claims at 79.4% and 75.9% precision where Qwen3.8-27B's weight kept them at 69.3% and 64.6%, and caught 49 and 46 of 60 bugs where it
+# caught 47 and 44): the pair's adapter profiles, gemma's and Qwen3.8's in PAIR's order, each served as `<its model's id>:<profile>`
+PROFILES = ("v9i-g31", "v9i-q38")
+
+
+def profiled(second: Server | None, verifier: Server) -> list[Server]:
+    """2108: the pair's adapter profiles, Qwen3.8's then gemma's, where 2075 asks <second> on <verifier>'s server and that server lists
+    both as PROFILES names them; none in any setup where 2075 asks no second model there (another server, Qwen3.8 alone, another verifier)."""
+    if not second or second[0] != verifier[0]:
+        return []
+    ids = [f"{verifier[1]}:{PROFILES[1]}", f"{second[1]}:{PROFILES[0]}"]
+    listed = offered(verifier[0], "--local")
+    return [(verifier[0], i) for i in ids] if set(ids) <= set(listed) else []
+
+
+def trained(stop: Run, prompt: str) -> float | None:
+    """2108: the mean of <stop>'s profiles' `logit`s of <prompt>, a claim's STRAIGHT question, the very request the verifier is sent but
+    for its model; none when either gives none. A profile is sent each request once, its failure late, so a profile the server lost (a
+    404) never stops the run."""
+    said = (weight(profile, stop, prompt, logit, 1) for profile in stop.tier)
+    weights = [w for w in said if w is not None]
+    return sum(weights) / len(weights) if len(weights) == len(stop.tier) else None
+
+
+def locked(tier: list[Server]) -> dict[Server, Path]:
+    """2108 (V10's load test, 25 Nov 2026: with the finders' requests sent again on oMLX's 409 alone, a profile's ask waited up to 356 s,
+    as the server serves one variant at a time; under one lock a model, 13.6 s and no 409): each of <tier>'s profiles and its model by one
+    lock file a server and model, in the user's runtime folder and named by their home too, so no two of their requests from this box
+    overlap."""
+    folder = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir())
+    locks: dict[Server, Path] = {}
+    for url, profile in tier:
+        model = profile.rpartition(":")[0]
+        name = hashlib.sha256(f"{url} {model} {Path.home()}".encode()).hexdigest()[:16]
+        locks[url, model] = locks[url, profile] = folder / f"rudnik-review-{name}.lock"
+    return locks
+
+
+@contextmanager
+def held(stop: Run, server: Server) -> Iterator[None]:
+    """2108: <server>'s lock on <stop>, held, waited for while SECONDS pass and <stop> is unset; none for a model the tier does not
+    share, on Windows, which has no flock, or when its file cannot be opened (its folder gone): then asked unlocked, a 409 waited out."""
+    path, lock = stop.locks.get(server), None
+    if fcntl is not None and path is not None:
+        with suppress(OSError):
+            lock = open(path, "a")  # noqa: SIM115 (closed below)
+    if fcntl is None or lock is None:
+        yield
+        return
+    with lock:
+        since = time.monotonic()
+        while not stop.is_set() and time.monotonic() - since < SECONDS:
+            with suppress(BlockingIOError):
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            stop.wait(0.05)
+        yield
+
+
+# 2108 (V10's load test, 25 Nov 2026): the seconds between sends of a request oMLX answered 409, busy with the model's other variant
+BUSY = 2
+
+
+def busy(url: str, ask: D, stop: Run) -> D:
+    """<ask> posted to <url>'s chat. 2108 (V9i, 24 Nov 2026: oMLX answers 409 to a request for a model's profile while one for the model
+    runs, and the other way round): a 409 is the server busy, not down: sent again each BUSY s while <stop> is unset, each send waiting
+    what is left of SECONDS, so no answer comes later than SECONDS; raised when a send would not fit."""
+    end = time.monotonic() + SECONDS
+    while True:
+        try:
+            return post(url + "/chat/completions", ask, HEAD, end - time.monotonic())
+        except OSError as e:
+            if (
+                getattr(e, "code", 0) != 409
+                or end - time.monotonic() <= BUSY
+                or stop.wait(BUSY)
+            ):
+                raise
+
+
+def endpoint(where: str, flag: str) -> Server:
     """<flag>'s URL[#MODEL]: its URL and the model it names, or else the first its /models lists (which a named one needs too)."""
     url, _, model = where.partition("#")
+    listed = offered(url, flag)
+    return url, model or listed[0]
+
+
+def offered(url: str, flag: str) -> list[str]:
+    """The model ids <flag>'s server at <url> lists at /models, in its order. 2068: an entry with no string id is skipped, so a stray
+    one stops no check that main, reading the first alone, ran."""
     if not url.startswith(("http://", "https://")):
         raise Refused(f"{flag} takes an http URL, not {url}")
     models = urllib.request.Request(url + "/models", headers=HEAD)
     with urllib.request.urlopen(models, timeout=60) as r:
-        return url, model or json.load(r)["data"][0]["id"]
+        listed = [m.get("id") for m in json.load(r)["data"] if isinstance(m, dict)]
+    return [m for m in listed if isinstance(m, str)]
 
 
 def triggered(parts: list[D], books: findings.Books) -> list[tuple[D, D]]:
@@ -1730,27 +2223,40 @@ def applies(url: str, model: str, stop: Run, pair: tuple[D, D]) -> D | None:
 def chat(
     url: str, model: str, stop: Run, prompt: str, ask: D, wait: float = 5, late: int = 3
 ) -> tuple[D, D] | None:
-    """<model>'s JSON answer to <prompt> at <url>, and its choice; none once <stop> is set, or cut off by ollama's `length` (1947: its prompt counted once on <stop>, a Run; 2017: a trace's asked once more at SHORT, a shorter think usually fitting, 2035: when its cut answer carried a thought). The server failing is a transport error alone:
-    sent once more after <wait> s unless <stop> is set meanwhile, its second failure sets <stop> and is raised. Whatever its response holds is the answer, the caller's to judge. 1924: every request waits SECONDS, 600 s, as
-    ollama queues one behind the thinking traces. 2017 (scorecard v9: 11 of 79 runs refused by one late answer): a late answer is the server busy, not down: sent again at once, the queue its wait, <late> sends in all (a failure's resend one of them), then none and its prompt counted on <stop>'s `late`; only a second failure other than a timeout or a 5xx (2028) is the server down."""
+    """<model>'s JSON answer to <prompt> at <url>, and its choice; none once <stop> is set. Every request waits SECONDS, 600 s, as ollama queues
+    one behind the thinking traces (1924). A request the server failed is sent `again`, <late> sends in all (2017): a timeout, a 5xx (2028) or an
+    answer with no choices (2062) at once; a 400 (2056) or a free review cut at FREE_CAP (2058) once more at most; any other failure, the server's,
+    after <wait> s unless <stop> is set meanwhile, its second setting <stop> and raised. A trace or rule question cut by its cap is counted on
+    <stop>'s `cut` (1947), a trace with a thought asked once more at SHORT (2017, 2035). A whole answer is the caller's to judge.
+    2108: sent under its model's lock where the tier shares it (`held`), and a 409 waited out (`busy`), then that request's alone, late."""
     if stop.is_set():
         return None
     said = {"model": model, "messages": [{"role": "user", "content": prompt}]} | ask
     try:
-        said = post(url + "/chat/completions", said, HEAD, SECONDS)
+        with held(stop, (url, model)):
+            said = busy(url, said, stop)
     except OSError as e:  # 1958: about 2% of the GPU box's requests dropped (19 Nov 2026); the second failure is a server down
-        # 2017: busy, never down, <wait> kept; 2028 (ollama ending a looping answer): a 5xx is that request's, as a late answer is
-        busy = isinstance(e, TimeoutError) or getattr(e, "code", 0) >= 500
-        if not busy and (wait == 0 or (late > 1 and stop.wait(wait))):
-            stop.set()
-            raise
-        if late == 1:  # no send left, the server not down: that one answer missing
+        # 2028 (ollama ending a looping answer with a 500); 2056 (scorecard v13, 22 Nov 2026: the Mac's oMLX answered one prompt 400 twice)
+        code = getattr(e, "code", 0)
+        # 2108: busy past SECONDS, as a timeout is: that request's alone, never the server down
+        if code == 409:
             stop.late.append(prompt)
             return None
-        return chat(url, model, stop, prompt, ask, wait if busy else 0, late - 1)
+        down = not (isinstance(e, TimeoutError) or code >= 500 or code == 400)
+        if down and (wait == 0 or (late > 1 and stop.wait(wait))):
+            stop.set()
+            raise
+        left = min(late, 2) if code == 400 else late
+        return again(url, model, stop, prompt, ask, 0 if down else wait, left)
     if stop.is_set():
         return None
+    # 2062 (scorecard v14, 22 Nov 2026: oMLX answered HTTP 200 with {"error": {"code": "prefill_memory_aborted"}} to 18 of 679 requests)
+    if not (isinstance(said, dict) and said.get("choices")):
+        return again(url, model, stop, prompt, ask, wait, late)
     if (choice := said["choices"][0]).get("finish_reason") == "length":
+        # 2058: a free review cut at FREE_CAP is a looping answer, never a cut claim
+        if ask is FREE_ASK:
+            return again(url, model, stop, prompt, ask, wait, min(late, 2))
         stop.cut.add(
             prompt
         )  # 2035 (scorecard v10): a model that does not think, qwen3-coder-next, runs to the cap at any effort
@@ -1766,16 +2272,51 @@ def chat(
     return json.loads(choice["message"]["content"]), choice
 
 
+def again(
+    url: str, model: str, stop: Run, prompt: str, ask: D, wait: float, late: int
+) -> tuple[D, D] | None:
+    """<prompt> sent once more, <late> - 1 sends left after it; with none left, that one answer missing on <stop>'s `late` (2017)."""
+    if late == 1:
+        stop.late.append(prompt)
+        return None
+    return chat(url, model, stop, prompt, ask, wait, late - 1)
+
+
+def language(path: str) -> D:
+    """The LANGUAGES row whose globs take <path>, or {} when none does (2049)."""
+    return next(
+        (r for r in LANGUAGES.values() if findings.matches(path, r["globs"])), {}
+    )
+
+
+def generated(shown: bytes) -> bool:
+    """<shown>, a file as `git show` gave it, is machine output: a GENERATED mark in its first five lines (2049), or spec 1932's
+    minified rule, read as from a file: one rule, the same lines."""
+    marked = any(m in line for line in shown.split(b"\n", 5)[:5] for m in GENERATED)
+    return marked or findings.minified(io.BytesIO(shown))
+
+
+def free(path: str, on: Sequence[str]) -> bool:
+    """<path> is taken by a LANGUAGES row that is not `off`, or whose name <on> holds (2054)."""
+    return any(
+        findings.matches(path, r["globs"]) and (not r.get("off") or n in on)
+        for n, r in LANGUAGES.items()
+    )
+
+
 def regions(diff: str, rev: str) -> list[D]:
-    """1921: the regions of each changed code file (a tool's globs but `*` take it, 1956: a changelog's; no test path) at <rev>, the tree analysed."""
+    """1921: the regions of each changed source file at <rev>, the tree analysed: no test path, a `language`'s (2049: no lockfile,
+    config or doc, which no scorecard measures) and in no VENDORED folder. 2054: its language's free review on."""
+    on = run(["git", "config", "--get-all", "rudnik-review.free"]).stdout.split()
     changed: dict[str, D] = {}
     for h in hunks(diff) if rev else []:
         if not is_test_path(h["file"]) and h["file"] != "/dev/null":
             file = changed.setdefault(h["file"], {"added": {}, "removed": {}})
             file["added"] |= h["added"]
             file["removed"] |= h["removed"]
-    globs = [g for t in findings.tools().values() for g in t["globs"] if g != "*"]
-    code = [f for f in changed if findings.matches(f, globs)]
+    code = [
+        f for f in changed if free(f, on) and VENDORED.isdisjoint(f.split("/")[:-1])
+    ]
     return [r for f in code for r in regions_of(f, rev, changed[f])]
 
 
@@ -1784,8 +2325,11 @@ def regions_of(file: str, rev: str, changed: D) -> list[D]:
     that region stays within REGION lines (1924: an 800-line file overflowed a 4096-token server), each line led by its number, an added
     one marked + and a removed one - (1956, Fable's third pass, 19 Nov 2026: most missed bugs changed a line), 20 a block at most, before
     the line after it: a deletion's changed line, the last where it ends the file (an emptied file's, 0, has none). Claims may be on its
-    run's changed lines (1924: the review reports on them alone), a line within 2 moved by `at` to the nearest, the earlier on a tie."""
+    run's changed lines (1924: the review reports on them alone), a line within 2 moved by `at` to the nearest, the earlier on a tie.
+    2045: a run that removes lines and adds none is `gone`. 2049: a generated file has none."""
     shown = run(["git", "show", f"{rev}:{file}"], text=False, check=True).stdout
+    if generated(shown):
+        return []
     rows = shown.decode(errors="replace").removesuffix("\n").split("\n")
     added = changed["added"].keys()
     more = lambda b: [f"... {len(b) - 20} more rows removed"] * (len(b) > 20)
@@ -1804,61 +2348,111 @@ def regions_of(file: str, rev: str, changed: D) -> list[D]:
     focus = lambda n: min(n, len(rows))  # a deletion at the end is on the last line
     at = lambda r: {f + k: f for k in (-2, 2, -1, 1, 0) for f in map(focus, r)}
     return [
-        {"file": file, "at": at(r), "text": f"{file}:\n" + text(r, show(r))}
+        {
+            "file": file,
+            "at": at(r),
+            "gone": added.isdisjoint(r),
+            "text": f"{file}:\n" + text(r, show(r)),
+        }
         for r in runs
     ]
 
 
 def freely(
     reviewer: Server, verifier: Server, stop: Run, region: D
-) -> list[Callable[[], D | None]]:
+) -> list[partial[D | None]]:
     """1921: the defects, at most three, <reviewer>'s model says the change brings into <region>, each at a line of it, as its trace by
     <verifier>'s (1957: run after every region's review), one elsewhere dropped. 1956: one within 2 of a changed line moves to it by the region's `at`, and of a line's claims,
-    read last to first so the first stays, one alone is traced. A malformed answer is said and none."""
+    read last to first so the first stays, one alone is traced. A malformed answer is said and none. 2045: a `gone` region is asked DELETED.
+    2057: a defect with no `line` is dropped alone."""
     url, model = reviewer
     try:
-        said = chat(url, model, stop, FREE + region["text"], FREE_ASK)
+        ask = DELETED if region["gone"] else FREE
+        said = chat(url, model, stop, ask + region["text"], FREE_ASK)
         defects = said[0]["defects"][:3][::-1] if said else []
-        at = {region["at"].get(d["line"], 0): d for d in defects if whole(d["line"])}
+        at = {
+            region["at"].get(d["line"], 0): d for d in defects if whole(d.get("line"))
+        }
         claims = [d | {"line": n, "source": model} for n, d in sorted(at.items()) if n]
-    except (ValueError, LookupError, TypeError) as e:
+    except (ValueError, LookupError, TypeError, AttributeError) as e:
         failed(f"{model} on {region['file']}: {e!r}")
         return []
     return [partial(traced, verifier, stop, region, d) for d in claims]
 
 
-def trace_of(verifier: Server, stop: Run, prompt: str) -> tuple[D, D] | None:
-    """2036: <verifier>'s trace of <prompt>, or none; one not whole (not JSON, or not a trace: the review, 20 Nov 2026) asked once more, then late on <stop>."""
+def trace_of(
+    verifier: Server, stop: Run, prompt: str, ask: D = TRACE_ASK
+) -> tuple[D, D] | None:
+    """2036: <verifier>'s trace of <prompt>, asked as <ask> (2053), or none; one not whole (not JSON, or not a trace: the review, 20 Nov 2026) asked once more, then late on <stop>."""
     for _ in range(2):
         with suppress(json.JSONDecodeError):
-            said = chat(*verifier, stop, prompt, TRACE_ASK)
-            if said is None or is_trace(said[0]):
+            said = chat(*verifier, stop, prompt, ask)
+            if said is None or is_trace(said[0], ask):
                 return said
     stop.late.append(prompt)
     return None
 
 
-def is_trace(answer: object) -> bool:
-    """2036: a JSON object, its `trace` a string and its `real` a boolean."""
+def is_trace(answer: object, ask: D = TRACE_ASK) -> bool:
+    """2036: a JSON object, its `trace` a string and its `real` a boolean; 2053: a STRAIGHT_ASK answer whole with its `real` alone."""
     a = answer if isinstance(answer, dict) else {}
-    return type(a.get("trace")) is str and type(a.get("real")) is bool
+    return (ask is STRAIGHT_ASK or type(a.get("trace")) is str) and type(
+        a.get("real")
+    ) is bool
+
+
+def weighed(row: D, model: str) -> D:
+    """2061: <row>'s `verifier` entry for <model>, by its `named` name, or <row> itself when it has none."""
+    return row.get("verifier", {}).get(named(model), row)
+
+
+def named(model: str) -> str:
+    """2061: <model>'s name lower-cased, its last path part, no `:tag` and no build suffix (`Qwen/Qwen3.8-27B`,
+    `hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M` and `qwen3.8-27b` are one)."""
+    name = model.lower().rsplit("/", 1)[-1].split(":", 1)[0]
+    return re.sub(r"(-(gguf|fp8|mlx|awq|gptq|int[48]|[48]bit))+$", "", name)
+
+
+def asked_as(row: D) -> tuple[str, D, str]:
+    """2053: the question, the ask and the weight key a claim in <row>'s language is asked with: STRAIGHT at `straight`, or TRACE at `bar`."""
+    return (
+        (STRAIGHT, STRAIGHT_ASK, "straight")
+        if "straight" in row
+        else (TRACE, TRACE_ASK, "bar")
+    )
 
 
 def traced(verifier: Server, stop: Run, region: D, defect: D) -> D | None:
-    """1921: the reviewer's <defect>, an info finding of rule `free` that never blocks, when <verifier>'s model traces it through <region>
-    and weighs `real` at FREE_BAR or over (with no logprobs, answers it true); a malformed answer is said and none. 1960 (scorecard v7: the local
+    """1921: the reviewer's <defect>, an info finding of rule `free` that blocks only as 2075 says, when <verifier>'s model traces it through <region>
+    and weighs `real` at its language's bar or over (2050; with no logprobs, answers it true); a malformed answer is said and none. 1960 (scorecard v7: the local
     verifier kept most wrong claims): review.toml's verifier, <stop>'s `last`, has the last word: `real` false drops it, any other answer keeps it.
-    2014 (scorecard v8: two real Go bugs cut by qwen3.5:9b's window): a claim cut off goes to the last word alone, kept on its `true` alone."""
+    2014 (scorecard v8: two real Go bugs cut by qwen3.5:9b's window): a claim cut off goes to the last word alone, kept on its `true` alone.
+    2053: a language whose row has `straight` is asked STRAIGHT instead, and weighed at that. 2061: by the row's entry for <verifier>'s
+    model. 2075: a claim asked STRAIGHT and weighed at <stop>'s first cut or over is asked of its second model too (`weight`), and blocks
+    when that weighs it at the second cut or over (2105: `placed`); its weight is the finding's `p_second`. 2108: where <stop> has the pair's
+    profiles, a claim of a language whose free.toml row has `profiled` (asked STRAIGHT of Qwen3.8, 2061) is kept when their mean
+    (`trained`) is at that bar or over, and else dropped, unasked of <verifier>, whose weight of a kept one (`weight`) is then its `p_yes`
+    for 2075's tier alone, none when unread; the mean is its `profiled`."""
     model = verifier[1]
     try:
-        claim = f"{defect['claim']} (scenario: {defect['scenario']})"
-        prompt = f"{TRACE}{region['text']}\nThe claim, at {defect['line']}: {claim}"
-        said = trace_of(verifier, stop, prompt)
-        if said is None and not stop.for_last(prompt):
-            return None  # 2017: a trace never answered in time is not cut
-        p = None if (cut := said is None) else p_yes(said[1], "real")
-        if not cut and not (said[0]["real"] is True if p is None else p >= FREE_BAR):
-            return None
+        row = weighed(language(region["file"]), model)
+        question, ask, key = asked_as(row)
+        prompt, claim = claimed(question, region, defect)
+        mean = None
+        if stop.tier and (kept := language(region["file"]).get("profiled")) is not None:
+            # 2108: kept by the profiles' mean alone; the verifier's weight, a failure none (`weight`), is 2075's tier's alone
+            if (mean := trained(stop, prompt)) is None or mean < kept:
+                return None
+            p, cut = weight(verifier, stop, prompt), False
+        else:
+            said = trace_of(verifier, stop, prompt, ask)
+            if said is None and not stop.for_last(prompt):
+                return None  # 2017: a trace never answered in time is not cut
+            p = None if (cut := said is None) else p_yes(said[1], "real")
+            if said is not None and not (
+                said[0]["real"] is True if p is None else p >= row[key]
+            ):
+                return None
         word = answer(stop.last, prompt, "real") if stop.last else True
         if not cut:
             stop.answers.append(word)
@@ -1869,26 +2463,67 @@ def traced(verifier: Server, stop: Run, region: D, defect: D) -> D | None:
     except (ValueError, LookupError, TypeError, AttributeError) as e:
         failed(f"{model} on {region['file']}:{defect['line']}: {e!r}")
         return None
+    at = free_row(region, defect, claim) | {"p_yes": p}
+    if mean is not None:
+        at["profiled"] = mean
+    # 2075: a claim kept at the first cut or over is weighed once more
+    if ask is STRAIGHT_ASK and p is not None and p >= stop.cuts[0] and stop.second:
+        at["p_second"] = weight(stop.second, stop, prompt)
+    # 2105: a weight of 0 at a cut of 0 blocks; a missing one never does
+    second = at.get("p_second")
+    return at | {"blocking": second is not None and second >= stop.cuts[1]}
+
+
+def claimed(question: str, region: D, defect: D) -> tuple[str, str]:
+    """1921: the prompt asking <question> of <defect>'s claim in <region>, and the claim as it says it."""
+    claim = f"{defect['claim']} (scenario: {defect['scenario']})"
+    return f"{question}{region['text']}\nThe claim, at {defect['line']}: {claim}", claim
+
+
+def free_row(region: D, defect: D, claim: str) -> D:
+    """1921: the info finding of rule `free` of <defect>'s <claim> in <region>, by its finder."""
     at: D = {"file": region["file"], "line": int(defect["line"]), "rule": "free"}
     at |= {"severity": "INFO", "claim": f"free: {claim}"}
-    at |= {"source": defect["source"], "fingerprint": print_of(at), "p_yes": p}
-    return at | {"blocking": False}
+    return at | {"source": defect["source"], "fingerprint": print_of(at)}
 
 
 def p_yes(choice: D, key: str = "applies") -> float | None:
     """1884: the answer's chance of `true` against `false`, from the top alternatives of the token covering the first character of the
     <key>'s value (`applies`, or 1921's `real`), each stripped of whitespace and `" { } : ,` and counted when a prefix of either word (`tr` of `tr`+`ue` too); None unread.
-    1924: a thinking model's tokens come first (ollama 0.40.16) and the content's last, so the characters before the content are skipped."""
+    1924: a thinking model's tokens come first (ollama 0.40.16) and the content's last, so the characters before the content are skipped.
+    2060: vLLM's end in the answer's stop token (`<|im_end|>`), after the content: the content is read where its tokens spell it."""
+    odds = [(s, math.exp(lp)) for s, lp in alternatives(choice, key)]
+    mass = [sum(p for s, p in odds if s and w.startswith(s)) for w in ("true", "false")]
+    return mass[0] / sum(mass) if sum(mass) else None
+
+
+def logit(choice: D, key: str = "real") -> float | None:
+    """2108 (V9b's weight, V9i's sender, its score()): of the top alternatives `p_yes` reads, the logprob of the first a prefix of `true`
+    less that of the first a prefix of `false`, a word none prefixes taking the least logprob of them; None unread."""
+    odds = alternatives(choice, key)
+    if not odds:
+        return None
+    least = min(lp for _, lp in odds)
+    true, false = (
+        next((lp for s, lp in odds if s and w.startswith(s)), least)
+        for w in ("true", "false")
+    )
+    return true - false
+
+
+def alternatives(choice: D, key: str) -> list[tuple[str, float]]:
+    """1884: the top alternatives of the token covering the first character of <key>'s value in <choice>'s answer, each stripped of
+    whitespace and `" { } : ,`, with its logprob."""
     value = re.search(rf'"{key}"\s*:\s*', content := choice["message"]["content"])
     tokens = (choice.get("logprobs") or {}).get("content") or []
-    ends = accumulate(len(t["token"]) for t in tokens)
-    skip = sum(len(t["token"]) for t in tokens) - len(content)
+    words = [t["token"] for t in tokens]
+    ends, told = accumulate(map(len, words)), "".join(words)
+    # 2060: vLLM's end in the stop token the content lacks, so the content is found in them
+    skip = told.rfind(content) if content in told else len(told) - len(content)
     start = skip + value.end() if value else math.inf
     at = [t for t, end in zip(tokens, ends, strict=True) if end > start]
     top = next(iter(at), {}).get("top_logprobs") or []
-    odds = [(a["token"].strip(' \t\r\n"{}:,'), math.exp(a["logprob"])) for a in top]
-    mass = [sum(p for s, p in odds if s and w.startswith(s)) for w in ("true", "false")]
-    return mass[0] / sum(mass) if sum(mass) else None
+    return [(a["token"].strip(' \t\r\n"{}:,'), a["logprob"]) for a in top]
 
 
 def hunks(diff: str) -> list[D]:
@@ -2044,7 +2679,7 @@ def called(role: D, prompt: str) -> str:
     return "".join(b["text"] for b in said["content"] if b["type"] == "text")
 
 
-def post(url: str, ask: D, head: dict[str, str], timeout: int = 600) -> D:
+def post(url: str, ask: D, head: dict[str, str], timeout: float = 600) -> D:
     """The JSON a vendor answers to <ask> posted at <url>."""
     req = urllib.request.Request(url, json.dumps(ask).encode(), head)
     with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -2108,14 +2743,16 @@ def parser():
     )
     c.add_argument(
         "--local",
-        metavar="URL[#MODEL]",
+        metavar="URL[#MODEL][,URL#MODEL...]",
         default=os.environ.get("RUDNIK_REVIEW_LOCAL"),
-        help="also ask a model you host each rule a hunk triggers, and to review each changed file freely (OpenAI's chat API)",
+        help="also ask a model you host each rule a hunk triggers, and to review each changed file freely (OpenAI's chat API)"
+        "; several, comma-separated, each review each file, a line's claims traced in their order until one is kept (2065)"
+        "; no #MODEL: gemma-4-31B-it and Qwen3.8-27B where the server lists both, Qwen3.8 tracing, else its first (2068)",
     )
     c.add_argument(
         "--local-verifier",
         metavar="URL[#MODEL]",
-        help="the model you host that traces each free claim, a thinking one (default: $RUDNIK_REVIEW_LOCAL_VERIFIER, else --local's)",
+        help="the model you host that traces each free claim, a thinking one (default: $RUDNIK_REVIEW_LOCAL_VERIFIER, else --local's first, or Qwen3.8-27B of its pair)",
     )
     c.add_argument(
         "--author",
@@ -2135,7 +2772,7 @@ def parser():
     c.add_argument(
         "--staged", action="store_true", help="what you staged: what a commit holds"
     )
-    c.add_argument("--all", action="store_true", help="ruff's notes too")
+    c.add_argument("--all", action="store_true", help="analysers' notes too")
     c.add_argument("--deep", action="store_true", help="infer too: minutes a build")
     c = sub.add_parser("fmt", help="format the files you changed")
     c.set_defaults(run=fmt, base=None)

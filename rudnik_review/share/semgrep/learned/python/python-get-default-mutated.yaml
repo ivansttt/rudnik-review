@@ -1,0 +1,17 @@
+rules:
+- id: python-get-default-mutated
+  languages:
+  - python
+  severity: ERROR
+  message: get() with a fresh default returns a temporary when the key is missing; the change is lost. setdefault() was meant.
+  metadata:
+    kind: bug
+    source: 'RULES-PY 27 Nov 2026: idea from public analyser catalogues, written and measured by rudnik'
+  pattern-either:
+  - pattern: $D.get($K, []).append(...)
+  - pattern: $D.get($K, []).extend(...)
+  - pattern: $D.get($K, {}).update(...)
+  - pattern: $D.get($K, set()).add(...)
+  - pattern: $D.get($K, {})[$I] = $V
+  - pattern: $D.get($K, list()).append(...)
+  - pattern: $D.get($K, dict()).update(...)

@@ -1,0 +1,7 @@
+rules:
+  - id: unity-overbroad-safe-area-edges
+    metadata: {"rule": "unity-overbroad-safe-area-edges", "evidence": ["https://github.com/dotnet/maui/pull/36511#discussion_r3566553685", "https://github.com/dotnet/maui/pull/36511#discussion_r3567071778", "https://github.com/dotnet/maui/pull/36511#discussion_r3568002004"]}
+    languages: [csharp]
+    message: Safe-area override sets all edges to None when only one edge needs to change
+    severity: WARNING
+    pattern: SafeAreaEdges.None

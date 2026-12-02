@@ -1,0 +1,25 @@
+rules:
+  - id: php-loose-null-comparison
+    metadata: {"rule": "php-loose-null-comparison", "evidence": ["https://github.com/laravel/framework/pull/31425#discussion_r377536449"]}
+    languages:
+      - php
+    message: "Loose comparison to null (== or !=) matches falsy values such as '', 0, 0.0, false and empty arrays; use strict comparison (=== or !==) or strict operator strings ('===' or '!==') for where-like helpers."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $X == null
+          - pattern: $X != null
+          - pattern: $X == NULL
+          - pattern: $X != NULL
+          - pattern: null == $X
+          - pattern: null != $X
+          - pattern: NULL == $X
+          - pattern: NULL != $X
+          - pattern: $OBJ->where(..., '==', null)
+          - pattern: $OBJ->where(..., '!=', null)
+          - pattern: $OBJ->where(..., '==', NULL)
+          - pattern: $OBJ->where(..., '!=', NULL)
+          - pattern: $OBJ->orWhere(..., '==', null)
+          - pattern: $OBJ->orWhere(..., '!=', null)
+          - pattern: $OBJ->orWhere(..., '==', NULL)
+          - pattern: $OBJ->orWhere(..., '!=', NULL)

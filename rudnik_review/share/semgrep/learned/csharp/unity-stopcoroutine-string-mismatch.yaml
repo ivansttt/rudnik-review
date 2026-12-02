@@ -1,0 +1,13 @@
+rules:
+  - id: unity-stopcoroutine-string-mismatch
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      StopCoroutine("$N") stops only a coroutine started by its name, and $N is started as StartCoroutine($N(...)), so this
+      stops nothing; keep the Coroutine StartCoroutine returns and stop that.
+    patterns:
+      - pattern: StopCoroutine("$N")
+      - pattern-inside: |
+          class $C { ... $R $M(...) { ... StartCoroutine($N(...)); ... } ... }
+      - pattern-not-inside: |
+          class $C { ... $R $M(...) { ... StartCoroutine("$N", ...); ... } ... }

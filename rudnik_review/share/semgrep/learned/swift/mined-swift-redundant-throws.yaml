@@ -1,0 +1,22 @@
+rules:
+  - id: swift-redundant-throws
+    metadata: {"rule": "swift-redundant-throws", "evidence": ["https://github.com/apple/swift-nio/pull/1174#discussion_r337217717"]}
+    languages:
+      - swift
+    message: Throwing declaration whose return value already conveys failure
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              func $F(...) throws -> $RET { ... }
+          - pattern: |
+              func $F(..., $P: () throws -> $RET, ...) { ... }
+          - pattern: |
+              func $F(..., $P: (...) throws -> $RET, ...) { ... }
+          - pattern: |
+              init(..., $P: () throws -> $RET, ...) { ... }
+          - pattern: |
+              init(..., $P: (...) throws -> $RET, ...) { ... }
+      - metavariable-regex:
+          metavariable: $RET
+          regex: (^|.*\.)(EventLoopFuture|Result|Future)(<.*)?$

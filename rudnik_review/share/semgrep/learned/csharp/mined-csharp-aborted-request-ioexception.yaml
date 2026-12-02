@@ -1,0 +1,9 @@
+rules:
+  - id: csharp-aborted-request-ioexception
+    metadata: {"rule": "csharp-aborted-request-ioexception", "evidence": ["https://github.com/dotnet/aspnetcore/pull/46330#discussion_r1099323588", "https://github.com/dotnet/aspnetcore/pull/46330#discussion_r1100755786", "https://github.com/dotnet/aspnetcore/pull/46330#discussion_r1100756360", "https://github.com/dotnet/aspnetcore/pull/46330#discussion_r1100756687", "https://github.com/dotnet/aspnetcore/pull/46330#discussion_r1102156861"]}
+    patterns:
+      - pattern: $EX is OperationCanceledException && $COND
+      - pattern-not: ($EX is OperationCanceledException || $EX is IOException) && $COND
+    message: Aborted requests and client disconnects can throw IOException as well as OperationCanceledException.
+    severity: INFO
+    languages: [csharp]

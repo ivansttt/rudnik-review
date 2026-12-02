@@ -1,0 +1,16 @@
+rules:
+  - id: unity-premature-success-signal
+    metadata: {"rule": "unity-premature-success-signal", "evidence": ["https://github.com/dotnet/maui/pull/35053#discussion_r3294968539"]}
+    languages:
+      - csharp
+    message: >-
+      Blazor startup scripts are logged as finished immediately after
+      requesting SetUpMessageChannel(), before the asynchronous capturePort
+      message is delivered and before Blazor.start() resolves or rejects.
+      Failures still report success. Move the success signal to the actual JS
+      success path, or log only that channel setup was requested.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          $H?.WebviewManager?.SetUpMessageChannel();
+          $H?.Logger.BlazorStartupScriptsFinished();

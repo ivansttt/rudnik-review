@@ -1,0 +1,8 @@
+rules:
+  - id: rust-contains-instead-of-prefix
+    metadata: {"rule": "rust-contains-instead-of-prefix", "evidence": ["https://github.com/rust-lang/cargo/pull/10924#discussion_r936068034", "https://github.com/rust-lang/cargo/pull/10924#discussion_r936068176"]}
+    languages: [rust]
+    message: '`contains` tests for a substring anywhere, not a prefix; use `starts_with` when the marker must be at the start.'
+    severity: WARNING
+    patterns:
+      - pattern: $STR.contains($MARKER)

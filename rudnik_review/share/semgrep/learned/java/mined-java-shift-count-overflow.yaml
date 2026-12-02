@@ -1,0 +1,11 @@
+rules:
+  - id: java-shift-count-overflow
+    metadata: {"rule": "java-shift-count-overflow", "evidence": ["https://github.com/questdb/questdb/pull/6074#discussion_r2378293551"]}
+    languages:
+      - java
+    message: A long or int is shifted by a count that can reach or exceed the type bit width
+    severity: WARNING
+    pattern-either:
+      - pattern: $A << $X.size()
+      - pattern: $A << $X.length()
+      - pattern: $A << $X.length

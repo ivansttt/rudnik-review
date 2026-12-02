@@ -1,0 +1,30 @@
+rules:
+- id: python-lock-acquire-without-finally
+  languages:
+  - python
+  severity: WARNING
+  message: The lock is acquired without with or try/finally, so an exception before release leaves it held.
+  metadata:
+    kind: concurrency
+    source: 'RULES-PY 27 Nov 2026: idea from public analyser catalogues, written and measured by rudnik'
+  patterns:
+  - pattern: $L.acquire()
+  - pattern-not-inside: |
+      $L.acquire()
+      try:
+        ...
+      finally:
+        ...
+  - pattern-not-inside: |
+      try:
+        ...
+      finally:
+        ...
+  - pattern-not-inside: |
+      if $L.acquire(...):
+        ...
+  - pattern-not-inside: return $L.acquire()
+  - pattern-not-inside: $X = $L.acquire()
+  - metavariable-regex:
+      metavariable: $L
+      regex: (?i).*(lock|mutex|sem|cond|rlock)

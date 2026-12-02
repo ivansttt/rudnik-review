@@ -1,0 +1,17 @@
+rules:
+  - id: java-log-empty-collection
+    metadata: {"rule": "java-log-empty-collection", "evidence": ["https://github.com/apache/kafka/pull/21535#discussion_r2877270831"]}
+    languages: [java]
+    message: "Warning or error about dead-letter queue records is logged without first checking the records collection is non-empty, so the warning fires even when no records were produced."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: log.warn($MSG, ...)
+          - pattern: log.error($MSG, ...)
+      - metavariable-regex:
+          metavariable: $MSG
+          regex: (?s).*(Dead letter queue|DLQ).*
+      - pattern-not-inside: |
+          if (!$X.isEmpty()) {
+            ...
+          }

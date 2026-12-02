@@ -1,0 +1,12 @@
+rules:
+  - id: csharp-architecture-mapping-incomplete
+    metadata: {"rule": "csharp-architecture-mapping-incomplete", "evidence": ["https://github.com/PowerShell/PowerShell/pull/24265#discussion_r1751012967"]}
+    languages:
+      - csharp
+    message: "ProcessorArchitecture.Arm is compared only against Architecture.Arm64, omitting 32-bit Architecture.Arm."
+    severity: WARNING
+    patterns:
+      - pattern: |
+          ($REQ == ProcessorArchitecture.Arm && $CURRENT != Architecture.Arm64)
+      - pattern-not: |
+          ($REQ == ProcessorArchitecture.Arm && ($CURRENT != Architecture.Arm && $CURRENT != Architecture.Arm64))

@@ -1,0 +1,9 @@
+rules:
+  - id: unity-serializefield-static-or-readonly
+    languages: [regex]
+    severity: WARNING
+    message: >-
+      [SerializeField] on a static or readonly field: Unity never serializes it, so the Inspector's value is never saved or loaded.
+    paths:
+      include: ["*.cs"]
+    pattern-regex: '\[(\w+(\([^)]*\))?\s*,\s*)*SerializeField(\s*,[^\]]*)?\](\s*\[[^\]]*\])*\s*((public|private|protected|internal|new)\s+)*(static|readonly)\s'

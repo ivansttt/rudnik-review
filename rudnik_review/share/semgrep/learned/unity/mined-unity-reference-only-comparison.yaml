@@ -1,0 +1,19 @@
+rules:
+  - id: unity-reference-only-comparison
+    metadata: {"rule": "unity-reference-only-comparison", "evidence": ["https://github.com/ppy/osu/pull/34651#discussion_r2275626372"]}
+    languages:
+      - csharp
+    severity: WARNING
+    message: Equality check compares each item only against a single reference value, skipping pairwise comparison between non-reference items.
+    patterns:
+      - pattern: |
+          if (!$REF.Equals($ITEM.$PROP))
+          {
+              ...
+          }
+      - metavariable-regex:
+          metavariable: $REF
+          regex: "^[A-Za-z_][A-Za-z0-9_]*$"
+      - metavariable-regex:
+          metavariable: $ITEM
+          regex: "^[A-Za-z_][A-Za-z0-9_]*$"

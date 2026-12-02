@@ -1,0 +1,15 @@
+rules:
+  - id: lua-transient-flag-on-shared-object
+    metadata: {"rule": "lua-transient-flag-on-shared-object", "evidence": ["https://github.com/koreader/koreader/pull/12902#discussion_r1885550699", "https://github.com/koreader/koreader/pull/9153#discussion_r888445211", "https://github.com/koreader/koreader/pull/8142#discussion_r697830024"]}
+    languages:
+      - lua
+    message: >-
+      A transient flag or forced state is assigned onto a shared or persistent
+      object (a provider, singleton, or instance) instead of a local, so the
+      flag leaks into later uses of that object.
+    severity: WARNING
+    pattern-either:
+      - pattern: $OBJ.forced = true
+      - pattern: $OBJ.timestamp = os.time()
+      - pattern: |
+          G_reader_settings:makeTrue("keyboard_force_current_layout")

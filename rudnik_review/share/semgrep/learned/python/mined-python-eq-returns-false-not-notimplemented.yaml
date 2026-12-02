@@ -1,0 +1,13 @@
+rules:
+  - id: python-eq-returns-false-not-notimplemented
+    metadata: {"rule": "python-eq-returns-false-not-notimplemented", "evidence": ["https://github.com/pypa/pip/pull/7388#discussion_r434083570", "https://github.com/TheAlgorithms/Python/pull/6912#discussion_r992613722"]}
+    languages: [python]
+    message: __eq__ returns False instead of NotImplemented for incompatible type
+    severity: INFO
+    patterns:
+      - pattern-inside: |
+          def __eq__(...):
+            ...
+      - pattern: |
+          if not isinstance($X, $CLS):
+            return False

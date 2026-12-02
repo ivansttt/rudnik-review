@@ -1,0 +1,10 @@
+rules:
+  - id: unity-null-coalescing-precedence
+    metadata: {"rule": "unity-null-coalescing-precedence", "evidence": ["https://github.com/dotnet/maui/pull/37182#discussion_r3770895988"]}
+    languages: [csharp]
+    severity: WARNING
+    message: Parenthesize ?? when combined with || or && so an operand is not silently skipped.
+    patterns:
+      - pattern-either:
+          - pattern: $A ?? $B || $C
+          - pattern: $A ?? $B && $C

@@ -1,0 +1,33 @@
+rules:
+  - id: php-resource-release-missing-finally
+    metadata: {"rule": "php-resource-release-missing-finally", "evidence": ["https://github.com/laravel/framework/pull/34794#discussion_r503325547"]}
+    languages:
+      - php
+    message: >-
+      A lock acquired with `lock()` is released after a call that can throw,
+      without a try/finally guard, so the release is skipped on the exception
+      path.
+    severity: ERROR
+    patterns:
+      - pattern: |
+          $LOCK = $OBJ->lock($KEY);
+          ...
+          if ($LOCK->get()) {
+            ...
+            $OP($JOB);
+            ...
+            $LOCK->release();
+            ...
+          }
+      - pattern-not: |
+          $LOCK = $OBJ->lock($KEY);
+          ...
+          if ($LOCK->get()) {
+            ...
+            try {
+              $OP($JOB);
+            } finally {
+              $LOCK->release();
+            }
+            ...
+          }

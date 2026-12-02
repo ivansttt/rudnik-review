@@ -1,0 +1,10 @@
+rules:
+  - id: unity-image-cleared-before-load
+    metadata: {"rule": "unity-image-cleared-before-load", "evidence": ["https://github.com/dotnet/maui/pull/36293#discussion_r3543912270", "https://github.com/dotnet/maui/pull/36293#discussion_r3547480189"]}
+    languages: [csharp]
+    message: Clearing the current image before the async replacement load leaves the view blank on failure.
+    severity: WARNING
+    pattern: |
+      $VIEW.Image = null;
+      ...
+      $ASYNC.FireAndForget();

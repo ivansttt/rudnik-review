@@ -1,0 +1,13 @@
+rules:
+  - id: kotlin-silent-failure
+    metadata: {"rule": "kotlin-silent-failure", "evidence": ["https://github.com/detekt/detekt/pull/6302#discussion_r1278549543", "https://github.com/detekt/detekt/pull/7016#discussion_r1512253786"]}
+    languages:
+      - kotlin
+    message: Error or unexpected state is silently swallowed by returning instead of throwing.
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          $LOGGER.error($...ARGS)
+          return $RESULT
+      - pattern: |
+          if ($X !is $TYPE) return

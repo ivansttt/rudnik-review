@@ -1,0 +1,9 @@
+rules:
+  - id: rust-impossible-case-soft-fallback
+    metadata: {"rule": "rust-impossible-case-soft-fallback", "evidence": ["https://github.com/rust-lang/rust/pull/159589#discussion_r4070279927"]}
+    languages:
+      - rust
+    message: A branch that is unreachable by invariant returns a benign fallback (forced ambiguity) instead of `unreachable!` or `panic!`, silently masking the invariant violation.
+    severity: WARNING
+    pattern: |
+      return self.forced_ambiguity(...);

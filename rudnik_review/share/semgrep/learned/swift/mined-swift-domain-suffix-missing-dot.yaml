@@ -1,0 +1,12 @@
+rules:
+  - id: swift-domain-suffix-missing-dot
+    metadata: {"rule": "swift-domain-suffix-missing-dot", "evidence": ["https://github.com/kickstarter/ios-oss/pull/2645#discussion_r2556799633"]}
+    languages:
+      - swift
+    message: Domain suffix check using hasSuffix without a leading dot matches arbitrary domain prefixes.
+    severity: WARNING
+    patterns:
+      - pattern: $HOST.hasSuffix($STR)
+      - metavariable-regex:
+          metavariable: $STR
+          regex: ^"[^.].*\.[a-zA-Z]{2,}"$

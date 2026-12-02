@@ -1,0 +1,7 @@
+rules:
+  - id: csharp-continuewith-instead-of-await
+    metadata: {"rule": "csharp-continuewith-instead-of-await", "evidence": ["https://github.com/dotnet/aspnetcore/pull/42638#discussion_r920339301"]}
+    languages: [csharp]
+    severity: INFO
+    message: Await the task instead of attaching a ContinueWith continuation
+    pattern: $TASK.ContinueWith(...)

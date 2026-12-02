@@ -1,0 +1,12 @@
+rules:
+  - id: python-timedelta-where-seconds-expected
+    metadata: {"rule": "python-timedelta-where-seconds-expected", "evidence": ["https://github.com/home-assistant/core/pull/182881#discussion_r4274334146"]}
+    languages:
+      - python
+    message: "freezer.tick() expects numeric seconds, but a datetime.timedelta is passed"
+    severity: ERROR
+    patterns:
+      - pattern: freezer.tick($ARG)
+      - metavariable-regex:
+          metavariable: $ARG
+          regex: ".*timedelta.*"

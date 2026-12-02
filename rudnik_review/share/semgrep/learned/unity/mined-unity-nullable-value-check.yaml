@@ -1,0 +1,7 @@
+rules:
+  - id: unity-nullable-value-check
+    metadata: {"rule": "unity-nullable-value-check", "evidence": ["https://github.com/ppy/osu/pull/25415#discussion_r1390608685"]}
+    languages: [csharp]
+    message: Nullable values should be checked for null, not compared to a sentinel value
+    pattern: $X != 0.0
+    severity: WARNING

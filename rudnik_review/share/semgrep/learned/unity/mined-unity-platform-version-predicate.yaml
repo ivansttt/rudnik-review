@@ -1,0 +1,8 @@
+rules:
+  - id: unity-platform-version-predicate
+    metadata: {"rule": "unity-platform-version-predicate", "evidence": ["https://github.com/dotnet/maui/pull/24001#discussion_r1890298912", "https://github.com/dotnet/maui/pull/24001#discussion_r1890304198"]}
+    languages:
+      - csharp
+    message: Use the variant-specific version predicate for the platform
+    severity: WARNING
+    pattern: OperatingSystem.IsMacCatalyst() && OperatingSystem.IsIOSVersionAtLeast(...)

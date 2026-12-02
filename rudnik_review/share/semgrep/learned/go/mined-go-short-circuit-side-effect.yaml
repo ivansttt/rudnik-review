@@ -1,0 +1,11 @@
+rules:
+  - id: go-short-circuit-side-effect
+    metadata: {"rule": "go-short-circuit-side-effect", "evidence": ["https://github.com/kubernetes/kubernetes/pull/135160#discussion_r2661365921"]}
+    patterns:
+      - pattern-either:
+          - pattern: $X = $X || $CALL(...)
+          - pattern: $X = $X && $CALL(...)
+    message: Short-circuit boolean evaluation skips function call with side effects when accumulator short-circuits.
+    languages:
+      - go
+    severity: ERROR

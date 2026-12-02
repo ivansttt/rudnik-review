@@ -1,0 +1,26 @@
+rules:
+  - id: csharp-regex-constructed-in-loop
+    metadata: {"rule": "csharp-regex-constructed-in-loop", "evidence": ["https://github.com/dotnet/aspnetcore/pull/57028#discussion_r1698821191"]}
+    languages:
+      - csharp
+    message: "An invariant, reusable object such as Regex is constructed inside a loop, recompiling or rebuilding it on every iteration. Hoist it out of the loop."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              while ($COND)
+              {
+                ...
+              }
+          - pattern-inside: |
+              for ($INIT; $COND; $UPDATE)
+              {
+                ...
+              }
+          - pattern-inside: |
+              foreach ($ITEM in $COL)
+              {
+                ...
+              }
+      - pattern: |
+          new Regex(...)

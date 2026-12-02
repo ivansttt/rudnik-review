@@ -1,0 +1,20 @@
+rules:
+  - id: go-metric-missing-increment
+    metadata: {"rule": "go-metric-missing-increment", "evidence": ["https://github.com/grafana/loki/pull/26272#discussion_r4481239549"]}
+    languages:
+      - go
+    severity: WARNING
+    message: Increment flushFailures on every path that returns ErrFlushDropDuplicates.
+    patterns:
+      - pattern: |
+          if $COND {
+            ...
+            return nil, nil, ErrFlushDropDuplicates
+          }
+      - pattern-not: |
+          if $COND {
+            ...
+            $RECEIVER.flushFailures.Inc()
+            ...
+            return nil, nil, ErrFlushDropDuplicates
+          }

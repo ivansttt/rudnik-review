@@ -1,6 +1,6 @@
 rules:
   - id: java-debug-print-leftover
-    metadata: {"rule": "java-debug-print-leftover", "evidence": ["https://github.com/netty/netty/pull/10363#discussion_r444163775"]}
+    metadata: {"rule": "java-debug-print-leftover", "evidence": ["https://github.com/netty/netty/pull/10363#discussion_r444163775", "https://github.com/apache/flink/pull/24917#discussion_r1666410896", "https://github.com/netty/netty/pull/8635#discussion_r239699009", "https://github.com/netty/netty/pull/8583#discussion_r235260188", "https://github.com/dbeaver/dbeaver/pull/41266#discussion_r3381279045"]}
     languages: [java]
     message: Debug print statement left in committed code
     severity: INFO

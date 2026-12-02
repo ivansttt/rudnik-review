@@ -1,0 +1,19 @@
+rules:
+  - id: go-method-not-allowed
+    metadata: {"rule": "go-method-not-allowed", "evidence": ["https://github.com/goharbor/harbor/pull/12006#discussion_r434049206", "https://github.com/goharbor/harbor/pull/12006#discussion_r434051248"]}
+    patterns:
+      - pattern-inside: |
+          switch $REQ.Method {
+          case ...:
+              ...
+          default:
+              ...
+          }
+      - pattern-either:
+          - pattern: api.HandleForbidden(...)
+          - pattern: http.Error($W, $MSG, http.StatusForbidden)
+          - pattern: $W.WriteHeader(http.StatusForbidden)
+    message: Return Method Not Allowed instead of Forbidden for unsupported HTTP methods.
+    languages:
+      - go
+    severity: WARNING

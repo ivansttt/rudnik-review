@@ -1,0 +1,9 @@
+rules:
+  - id: csharp-nullable-annotation-without-context
+    metadata: {"rule": "csharp-nullable-annotation-without-context", "evidence": ["https://github.com/PowerShell/PowerShell/pull/26252#discussion_r2446273859"]}
+    languages: [csharp]
+    message: "Nullable annotation on a reference type where the nullable context is not enabled has no effect."
+    severity: INFO
+    pattern-either:
+      - pattern: string? $NAME
+      - pattern: object? $NAME

@@ -1,0 +1,12 @@
+rules:
+  - id: lua-unordered-range
+    metadata: {"rule": "lua-unordered-range", "evidence": ["https://github.com/koreader/koreader/pull/7719#discussion_r636153023"]}
+    languages:
+      - lua
+    message: Range endpoints are passed to table.concat without ensuring start <= finish; a reversed range yields an empty or wrong result.
+    severity: WARNING
+    patterns:
+      - pattern: table.concat($LIST, $SEP, $START, $END - 1)
+      - metavariable-regex:
+          metavariable: $START
+          regex: (?i).*pos.*

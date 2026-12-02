@@ -1,0 +1,16 @@
+rules:
+  - id: sql-non-unique-dom-id
+    metadata: {"rule": "sql-non-unique-dom-id", "evidence": ["https://github.com/apache/superset/pull/44452#discussion_r4227043698"]}
+    languages:
+      - ts
+    message: >-
+      CheckboxControl derives its input id from `restProps.name`, a value that
+      repeats across instances (column-config popovers), producing duplicate
+      DOM ids so lookups resolve to the wrong instance. Use a unique generated
+      id (e.g. useId()) instead.
+    severity: ERROR
+    patterns:
+      - pattern: const $ID = restProps.name || $FALLBACK;
+      - metavariable-regex:
+          metavariable: $ID
+          regex: (?i).*id.*

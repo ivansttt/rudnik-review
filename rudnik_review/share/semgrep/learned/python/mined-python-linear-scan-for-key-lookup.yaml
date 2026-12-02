@@ -1,0 +1,9 @@
+rules:
+  - id: python-linear-scan-for-key-lookup
+    metadata: {"rule": "python-linear-scan-for-key-lookup", "evidence": ["https://github.com/home-assistant/core/pull/191853#discussion_r4525339886"]}
+    languages: [python]
+    message: Linear scan used for a keyed lookup
+    severity: WARNING
+    patterns:
+      - pattern: $X.$ATTR == $KEY
+      - pattern-inside: next(($X for $X in $COLL if ...), ...)

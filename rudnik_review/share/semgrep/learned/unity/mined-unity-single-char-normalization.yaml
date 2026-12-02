@@ -1,0 +1,7 @@
+rules:
+  - id: unity-single-char-normalization
+    metadata: {"rule": "unity-single-char-normalization", "evidence": ["https://github.com/dotnet/maui/pull/35318#discussion_r3205801324"]}
+    languages: [csharp]
+    severity: WARNING
+    message: Use char.IsAsciiLetter (and char.ToLowerInvariant) for a single-character key, not char.IsLetter.
+    pattern: char.IsLetter($K[0])

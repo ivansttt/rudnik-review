@@ -1,0 +1,29 @@
+rules:
+  - id: unity-overbroad-exemption
+    metadata: {"rule": "unity-overbroad-exemption", "evidence": ["https://github.com/dotnet/maui/pull/37049#discussion_r3723771375", "https://github.com/dotnet/maui/pull/37049#discussion_r3725544629"]}
+    languages:
+      - csharp
+    severity: WARNING
+    message: >-
+      Grant the IME gate exemption only on the intended attach path and clear it after first use.
+      Do not call NotifyViewAttached on a live-view refresh path, and remove the
+      _viewsAttachedDuringImeAnimation exemption after its first successful apply.
+    pattern-either:
+      - pattern: |
+          ViewCompat.SetOnApplyWindowInsetsListener(view, listener);
+          ViewCompat.SetWindowInsetsAnimationCallback(view, listener);
+          listener.NotifyViewAttached(view);
+      - patterns:
+          - pattern: _pendingViews.Add(v);
+          - pattern-inside: |
+              if (IsImeAnimating)
+              {
+                ...
+              }
+          - pattern-not-inside: |
+              if (IsImeAnimating)
+              {
+                ...
+                _viewsAttachedDuringImeAnimation.Remove(v);
+                ...
+              }

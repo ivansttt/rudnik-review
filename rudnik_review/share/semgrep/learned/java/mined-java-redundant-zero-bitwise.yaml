@@ -1,0 +1,14 @@
+rules:
+  - id: java-redundant-zero-bitwise
+    metadata: {"rule": "java-redundant-zero-bitwise", "evidence": ["https://github.com/questdb/questdb/pull/6082#discussion_r2307622528"]}
+    languages:
+      - java
+    message: Bitwise OR with zero is a no-op
+    severity: WARNING
+    pattern-either:
+      - pattern: $X | 0
+      - pattern: 0 | $X
+      - pattern: $X | 0L
+      - pattern: 0L | $X
+      - pattern: $X |= 0
+      - pattern: $X |= 0L

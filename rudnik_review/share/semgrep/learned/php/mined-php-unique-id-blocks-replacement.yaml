@@ -1,0 +1,12 @@
+rules:
+  - id: php-unique-id-blocks-replacement
+    metadata: {"rule": "php-unique-id-blocks-replacement", "evidence": ["https://github.com/matomo-org/matomo/pull/25552#discussion_r4361548122"]}
+    languages:
+      - php
+    message: >-
+      A persistent notification is keyed by an id built from a random token, so each
+      occurrence creates a new entry instead of replacing the previous one.
+    severity: WARNING
+    patterns:
+      - pattern: Notification\Manager::notify(self::getSummaryNotificationId($TOKEN), $NOTIFICATION);
+      - pattern-not: Notification\Manager::notify(self::SUMMARY_NOTIFICATION_ID, $NOTIFICATION);

@@ -1,0 +1,17 @@
+rules:
+  - id: sql-dropped-status-return
+    metadata: {"rule": "sql-dropped-status-return", "evidence": ["https://github.com/apache/superset/pull/45283#discussion_r4281107033"]}
+    languages:
+      - python
+    message: >-
+      The boolean returned by set_query_stopped() reports whether a concurrently
+      finished result won the race, but its return value is dropped here. The
+      caller then returns True (success), so a query that actually ended SUCCESS,
+      FAILED or TIMED_OUT is reported as cancelled. Return the value of
+      set_query_stopped() instead.
+    severity: ERROR
+    patterns:
+      - pattern: |
+          set_query_stopped(...)
+      - pattern-not-inside: |
+          return set_query_stopped(...)

@@ -1,0 +1,8 @@
+rules:
+  - id: lua-nonexistent-method-call
+    metadata: {"rule": "lua-nonexistent-method-call", "evidence": ["https://github.com/koreader/koreader/pull/15954#discussion_r3866221454"]}
+    languages:
+      - lua
+    message: Method called with a name not defined on the object; use Device:isKindle()
+    severity: ERROR
+    pattern: Device:Kindle()

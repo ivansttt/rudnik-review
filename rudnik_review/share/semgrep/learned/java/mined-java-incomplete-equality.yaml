@@ -1,0 +1,25 @@
+rules:
+  - id: java-incomplete-equality
+    metadata: {"rule": "java-incomplete-equality", "evidence": ["https://github.com/TeamNewPipe/NewPipe/pull/7910#discussion_r812372038"]}
+    languages:
+      - java
+    message: "Equality or identity comparison omits a distinguishing field; an equals() method or identity comparison compares objects by only a subset of the fields that uniquely identify them (such as URL but not serviceId), so two distinct objects can compare equal."
+    severity: WARNING
+    patterns:
+      - pattern: $X.getUrl().equals($Y.getUrl())
+      - pattern-not-inside: |
+          if ($A.getServiceId() != $B.getServiceId() || ...) {
+            ...
+          }
+      - pattern-not-inside: |
+          if (... || $A.getServiceId() != $B.getServiceId()) {
+            ...
+          }
+      - pattern-not-inside: |
+          if ($A.getServiceId() == $B.getServiceId() && ...) {
+            ...
+          }
+      - pattern-not-inside: |
+          if (... && $A.getServiceId() == $B.getServiceId()) {
+            ...
+          }

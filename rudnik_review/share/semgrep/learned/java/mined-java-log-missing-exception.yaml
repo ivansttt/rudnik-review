@@ -1,0 +1,29 @@
+rules:
+  - id: java-log-missing-exception
+    metadata: {"rule": "java-log-missing-exception", "evidence": ["https://github.com/apache/flink/pull/14777#discussion_r566799458", "https://github.com/apache/flink/pull/14777#discussion_r566799528"]}
+    languages:
+      - java
+    message: Catch block logs error without passing caught exception
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              try {
+                ...
+              } catch ($TYPE $E) {
+                ...
+              }
+          - pattern-inside: |
+              try {
+                ...
+              } catch ($TYPE $E) {
+                ...
+              } finally {
+                ...
+              }
+      - pattern: $LOG.$METHOD(...)
+      - pattern-not: $LOG.$METHOD(..., $E, ...)
+      - pattern-not: $LOG.$METHOD(..., $E)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(error|debug)$

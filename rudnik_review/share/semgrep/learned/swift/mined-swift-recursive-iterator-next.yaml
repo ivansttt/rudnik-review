@@ -1,0 +1,7 @@
+rules:
+  - id: swift-recursive-iterator-next
+    metadata: {"rule": "swift-recursive-iterator-next", "evidence": ["https://github.com/apple/swift-nio/pull/3407#discussion_r2429714522"]}
+    languages: [swift]
+    message: Recursive self-call in next can overflow the stack
+    severity: INFO
+    pattern: 'try await self.next()'

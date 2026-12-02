@@ -1,0 +1,21 @@
+rules:
+  - id: csharp-manual-single-flight-loop
+    metadata: {"rule": "csharp-manual-single-flight-loop", "evidence": ["https://github.com/dotnet/aspnetcore/pull/65772#discussion_r3465383413", "https://github.com/dotnet/aspnetcore/pull/65772#discussion_r3465383415"]}
+    languages:
+      - csharp
+    severity: WARNING
+    message: Hand-rolled `while (true)` re-election loop duplicates single-flight/stampede protection already provided by ConcurrentDictionary.GetOrAdd or HybridCache.GetOrCreateAsync.
+    pattern: |
+      while (true)
+      {
+        ...
+        try
+        {
+          ...
+        }
+        catch (OperationCanceledException) when (...)
+        {
+          continue;
+        }
+        ...
+      }

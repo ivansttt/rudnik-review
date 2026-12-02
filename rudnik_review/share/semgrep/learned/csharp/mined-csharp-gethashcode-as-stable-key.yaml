@@ -1,0 +1,9 @@
+rules:
+  - id: csharp-gethashcode-as-stable-key
+    metadata: {"rule": "csharp-gethashcode-as-stable-key", "evidence": ["https://github.com/dotnet/aspnetcore/pull/49238#discussion_r1267118535"]}
+    languages: [csharp]
+    message: GetHashCode/HashCode.Combine is not collision-resistant; do not use it to build a stable identifier or key
+    severity: INFO
+    pattern-either:
+      - pattern: HashCode.Combine(...)
+      - pattern: $X.GetHashCode().ToString(...)

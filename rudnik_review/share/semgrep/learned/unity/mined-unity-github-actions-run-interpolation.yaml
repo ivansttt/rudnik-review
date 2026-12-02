@@ -1,0 +1,12 @@
+rules:
+  - id: unity-github-actions-run-interpolation
+    metadata: {"rule": "unity-github-actions-run-interpolation", "evidence": ["https://github.com/dotnet/maui/pull/35250#discussion_r3212964153", "https://github.com/dotnet/maui/pull/35250#discussion_r3212964154"]}
+    languages:
+      - yaml
+    message: Pass GitHub Actions expressions and secrets via env, not inline in run blocks
+    severity: WARNING
+    patterns:
+      - pattern: 'run: $RUN'
+      - metavariable-regex:
+          metavariable: $RUN
+          regex: '(?s).*\$\{\{\s*(github\.actor|secrets\.[a-zA-Z0-9_]+)\s*\}\}.*'

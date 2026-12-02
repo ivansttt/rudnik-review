@@ -1,0 +1,16 @@
+rules:
+  - id: java-shift-add-precedence
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Addition binds tighter than a shift, so `x << 8 + y` shifts by 8 + y instead of adding y to the shifted value.
+      Add parentheses around the shift (or use |) to get the intended byte packing.
+    patterns:
+      - pattern-either:
+          - pattern: $X << $N + $Y
+          - pattern: $X >> $N + $Y
+          - pattern: $X >>> $N + $Y
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^(8|16|24|32|40|48|56)[lL]?$
+      - pattern-not-regex: (?:<<|>>>?)\s*\(

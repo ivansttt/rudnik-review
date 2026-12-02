@@ -1,0 +1,8 @@
+rules:
+  - id: unity-equality-without-override
+    metadata: {"rule": "unity-equality-without-override", "evidence": ["https://github.com/ppy/osu/pull/25402#discussion_r1390179166"]}
+    languages: [csharp]
+    message: "Do not compare deserialized objects with Is.EqualTo: unless the type overrides Equals or implements IEquatable<T>, this silently degrades to reference equality and always fails."
+    severity: ERROR
+    patterns:
+      - pattern: Is.EqualTo(JsonConvert.DeserializeObject<$T>(...))

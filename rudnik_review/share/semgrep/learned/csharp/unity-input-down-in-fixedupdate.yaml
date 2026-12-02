@@ -1,0 +1,16 @@
+rules:
+  - id: unity-input-down-in-fixedupdate
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      $F is true for one frame only, and FixedUpdate does not run every frame, so presses are missed; read it in Update and act
+      on it in FixedUpdate.
+    patterns:
+      - pattern-either:
+          - pattern: Input.$F(...)
+          - pattern: $A.$F()
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(GetKeyDown|GetKeyUp|GetButtonDown|GetButtonUp|GetMouseButtonDown|GetMouseButtonUp|WasPressedThisFrame|WasReleasedThisFrame|WasPerformedThisFrame)$
+      - pattern-inside: |
+          void FixedUpdate() {...}

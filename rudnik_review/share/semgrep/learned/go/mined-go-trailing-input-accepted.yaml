@@ -1,0 +1,23 @@
+rules:
+  - id: go-trailing-input-accepted
+    metadata: {"rule": "go-trailing-input-accepted", "evidence": ["https://github.com/kubernetes/kubernetes/pull/143406#discussion_r4395601634"]}
+    languages:
+      - go
+    message: Reject trailing bytes after the end of a decompressed stream
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          io.Copy(io.Discard, io.LimitReader($ZR, 1))
+          ...
+      - pattern: |
+          switch {
+          case ...:
+            ...
+          }
+      - pattern-not: |
+          switch {
+          case ...:
+            ...
+          case $SRC.Len() != 0:
+            ...
+          }

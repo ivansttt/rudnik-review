@@ -1,0 +1,11 @@
+rules:
+  - id: python-object-base-type-as-filter
+    metadata: {"rule": "python-object-base-type-as-filter", "evidence": ["https://github.com/pandas-dev/pandas/pull/64535#discussion_r3744477128"]}
+    languages: [python]
+    severity: WARNING
+    message: object matches every value in a type filter
+    patterns:
+      - pattern-either:
+        - pattern: '[..., object, ...]'
+        - pattern: isinstance($X, object)
+        - pattern: issubclass($X, object)

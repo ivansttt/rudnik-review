@@ -1,0 +1,13 @@
+rules:
+  - id: sql-membership-over-broader-collection
+    metadata: {"rule": "sql-membership-over-broader-collection", "evidence": ["https://github.com/apache/superset/pull/43718#discussion_r3901588024", "https://github.com/apache/superset/pull/43718#discussion_r3901588030"]}
+    languages:
+      - python
+    message: Iteration or membership over a collection broader than the targeted case.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              df[$COLUMN] = [($KEYED.get(...) or {}).get($METRIC) for $ROW in df.index]
+          - pattern: $ROW in inserted_rows
+          - pattern: $COLUMN in inserted_columns

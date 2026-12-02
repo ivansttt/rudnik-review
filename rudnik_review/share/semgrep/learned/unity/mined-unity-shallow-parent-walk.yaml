@@ -1,0 +1,18 @@
+rules:
+  - id: unity-shallow-parent-walk
+    metadata: {"rule": "unity-shallow-parent-walk", "evidence": ["https://github.com/dotnet/maui/pull/35361#discussion_r3211461520", "https://github.com/dotnet/maui/pull/35359#discussion_r3210812760"]}
+    languages:
+      - csharp
+    message: >-
+      An ancestor is located via a fixed-depth Parent chain (`Parent` or
+      `Parent?.Parent`) instead of walking up the parent chain until the
+      qualifying type is found. Use an ancestor-walking helper (e.g.
+      GetParentOfType<...>()) so deeper nesting is not silently missed.
+    severity: WARNING
+    pattern-either:
+      - pattern: $OBJ.Parent is $TYPE
+      - pattern: $OBJ.Parent is $TYPE $DESIGNATOR
+      - pattern: $OBJ?.Parent is $TYPE
+      - pattern: $OBJ?.Parent is $TYPE $DESIGNATOR
+      - pattern: $OBJ.Parent?.Parent as $TYPE
+      - pattern: $OBJ?.Parent?.Parent as $TYPE

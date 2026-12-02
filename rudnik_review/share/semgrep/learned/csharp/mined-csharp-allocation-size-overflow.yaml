@@ -1,0 +1,15 @@
+rules:
+  - id: csharp-allocation-size-overflow
+    metadata: {"rule": "csharp-allocation-size-overflow", "evidence": ["https://github.com/dotnet/aspnetcore/pull/44561#discussion_r996505998", "https://github.com/dotnet/aspnetcore/pull/44561#discussion_r996506430"]}
+    message: Use checked arithmetic when calculating allocation sizes to prevent overflow
+    severity: WARNING
+    languages:
+      - csharp
+    patterns:
+      - pattern-not-inside: checked(...)
+      - pattern-not-inside: checked { ... }
+      - pattern-either:
+          - pattern: $N * sizeof($T)
+          - pattern: sizeof($T) * $N
+          - pattern: $E.GetMaxByteCount(...) + $N
+          - pattern: $N + $E.GetMaxByteCount(...)

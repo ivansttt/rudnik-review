@@ -1,0 +1,8 @@
+rules:
+  - id: lua-nil-value-format
+    metadata: {"rule": "lua-nil-value-format", "evidence": ["https://github.com/koreader/koreader/pull/8060#discussion_r697916873"]}
+    languages: [lua]
+    message: Possibly-nil value passed to string.format without a nil guard
+    severity: WARNING
+    patterns:
+      - pattern: $A:format($O:$M())

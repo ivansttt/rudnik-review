@@ -1,0 +1,26 @@
+rules:
+  - id: unity-missing-visibility-guard
+    metadata: {"rule": "unity-missing-visibility-guard", "evidence": ["https://github.com/dotnet/maui/pull/36511#discussion_r3726361366", "https://github.com/dotnet/maui/pull/36511#discussion_r3741702771"]}
+    languages:
+      - csharp
+    severity: ERROR
+    message: >-
+      A decision that applies a safe-area override or selects a scroll candidate
+      checks type and configuration properties (NavigationBar.Translucent,
+      NavigationBar.PrefersLargeTitles, NavigationItem.LargeTitleDisplayMode,
+      IsScrollableView) but never checks whether the subject is actually visible
+      or can scroll vertically, so a hidden navigation bar or hidden/horizontal
+      scroller still triggers the override or wins selection.
+    pattern-either:
+      - pattern: |
+          if (IsScrollableView($VIEW))
+              return $VIEW;
+      - patterns:
+          - pattern-inside: |
+              bool ShouldExtendRootLayoutUnderNavigationBar($ROOT)
+              {
+                ...
+              }
+          - pattern: |
+              if (!$NAV.NavigationBar.Translucent || !$NAV.NavigationBar.PrefersLargeTitles)
+                return false;

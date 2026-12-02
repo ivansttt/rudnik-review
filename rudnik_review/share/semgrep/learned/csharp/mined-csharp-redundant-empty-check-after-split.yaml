@@ -1,0 +1,127 @@
+rules:
+  - id: csharp-redundant-empty-check-after-split
+    metadata: {"rule": "csharp-redundant-empty-check-after-split", "evidence": ["https://github.com/PowerShell/PowerShell/pull/26565#discussion_r2606264056"]}
+    languages:
+      - csharp
+    message: "Do not re-check for empty or whitespace entries that String.Split already removed."
+    severity: WARNING
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  foreach ($TYPE $VAR in $STR.Split(..., $OPTS, ...)) {
+                      ...
+                  }
+              - pattern-inside: |
+                  foreach (var $VAR in $STR.Split(..., $OPTS, ...)) {
+                      ...
+                  }
+              - pattern-inside: |
+                  $T $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach ($TYPE $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  $T $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach (var $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  var $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach ($TYPE $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  var $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach (var $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach ($TYPE $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach (var $VAR in $PARTS) {
+                      ...
+                  }
+          - pattern-either:
+              - pattern: |
+                  if ($STR_TYPE.IsNullOrEmpty($VAR)) {
+                      ...
+                      continue;
+                  }
+              - pattern: if ($STR_TYPE.IsNullOrEmpty($VAR)) continue;
+          - metavariable-regex:
+              metavariable: $STR_TYPE
+              regex: ^(string|String|System\.String)$
+          - metavariable-regex:
+              metavariable: $OPTS
+              regex: .*RemoveEmptyEntries.*
+
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  foreach ($TYPE $VAR in $STR.Split(..., $OPTS, ...)) {
+                      ...
+                  }
+              - pattern-inside: |
+                  foreach (var $VAR in $STR.Split(..., $OPTS, ...)) {
+                      ...
+                  }
+              - pattern-inside: |
+                  $T $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach ($TYPE $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  $T $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach (var $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  var $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach ($TYPE $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  var $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach (var $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach ($TYPE $VAR in $PARTS) {
+                      ...
+                  }
+              - pattern-inside: |
+                  $PARTS = $STR.Split(..., $OPTS, ...);
+                  ...
+                  foreach (var $VAR in $PARTS) {
+                      ...
+                  }
+          - pattern-either:
+              - pattern: |
+                  if ($STR_TYPE.IsNullOrWhiteSpace($VAR)) {
+                      ...
+                      continue;
+                  }
+              - pattern: if ($STR_TYPE.IsNullOrWhiteSpace($VAR)) continue;
+          - metavariable-regex:
+              metavariable: $STR_TYPE
+              regex: ^(string|String|System\.String)$
+          - metavariable-regex:
+              metavariable: $OPTS
+              regex: .*(RemoveEmptyEntries.*TrimEntries|TrimEntries.*RemoveEmptyEntries).*

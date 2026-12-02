@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatchcase
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import tomllib
 
@@ -129,6 +129,8 @@ MINIFIED = 1000  # bytes: a longer line is a generated file's (spec 1932)
 ENDING = re.compile(rb"\r?\n\Z")  # one line end alone, no CR the line holds
 NOISE = re.compile(r"(\[error])?\s*(.*:)?|.*(\[help|re-run maven).*", re.IGNORECASE)
 CCN = 15  # lizard's own warning threshold (-C); its XML lists every function, so the adapter applies it
+# read_lizard's message, its measure read back by complexity()
+COMPLEXITY = re.compile(r" has cyclomatic complexity (\d+), over ")
 SYMBOL = {
     ".py": re.compile(r"(\s*)(?:async\s+)?(?:def|class)\s+(\w+)"),
     ".gd": re.compile(r"(\s*)(?:static\s+)?func\s+(\w+)"),
@@ -447,18 +449,25 @@ def located(
     given: str, name: object, mine: list[str], modules: dict[str, str]
 ) -> str | None:
     """The tracked file a row is at: the one the module it names is (pylint's; a package before a file of its name, as Python imports
-    it, so one cycle is one finding), else the path as the tool gave it, relative as passed or absolute in whatever mount the runner used."""
+    it, so one cycle is one finding), else the path as the tool gave it, relative as passed or absolute in whatever mount the runner used.
+    A path no tracked file equals or ends is the one tracked file that ends with it: SpotBugs 4.9.8 writes each uri relative to the
+    -sourcepath root it found the source in (spec 2059, 22 Nov 2026). Two such files, as one class in two modules, put the row at none,
+    and a file the path equals still wins, so app.py never becomes pkg/app.py."""
     if name is not None:
         return min(
             (f for f in mine if modules[f] == name),
             key=lambda f: (Path(f).name != "__init__.py", f),
             default=None,
         )
-    return max(
+    found = max(
         (f for f in mine if given == f or given.endswith("/" + f)),
         key=len,
         default=None,
     )
+    under = [f for f in mine if f.endswith("/" + given)]
+    if found is not None:
+        return found
+    return under[0] if len(under) == 1 else None
 
 
 def symbol(lines, line, path):
@@ -478,6 +487,12 @@ def symbol(lines, line, path):
                 o for o in opened if o[0] != indent
             ]  # the } line is still the function's
     return opened[-1][1] if opened else ""
+
+
+def complexity(f: dict[str, Any]) -> int:
+    """A lizard finding's cyclomatic complexity, from its message; 0 for any other finding."""
+    m = COMPLEXITY.search(f["message"]) if f["tool"] == "lizard" else None
+    return int(m[1]) if m else 0
 
 
 def fingerprint(tool, rule, path, symbol, source):
@@ -657,9 +672,14 @@ def generated(tree: Path | str, tool: dict[str, Any], name: str) -> bool:
         return False
     try:
         with open(Path(tree, name), "rb") as f:
-            return any(len(ENDING.sub(b"", line)) > MINIFIED for line in f)
+            return minified(f)
     except OSError:
         return False
+
+
+def minified(file: IO[bytes]) -> bool:
+    """A line of the binary <file> is longer than MINIFIED bytes without its line end (spec 1932's rule; 2049 reads git show's text by it)."""
+    return any(len(ENDING.sub(b"", line)) > MINIFIED for line in file)
 
 
 def skip_line(skipped: list[str]) -> str:
@@ -757,11 +777,25 @@ def annotates(tree: Path) -> bool:
     return 2 * sum(marks) >= len(marks)
 
 
+def grown(head: Found, base: Found) -> set[str]:
+    """The prints whose lizard findings' complexity, summed, is over main's. Two functions with one def line in one file share a print and
+    nothing in a finding tells them apart for sure, so they are weighed as one, and each of them is told when they grew (spec 2100)."""
+    total: dict[str, int] = {}
+    for f in head:
+        total[f["fingerprint"]] = total.get(f["fingerprint"], 0) + complexity(f)
+    for f in base:
+        total[f["fingerprint"]] = total.get(f["fingerprint"], 0) - complexity(f)
+    return {key for key, more in total.items() if more > 0}
+
+
 def new(head: Found, base: Found, tree: Path | None = None) -> Found:
     """The head's findings main lacks: none whose fingerprint main has, nor one on a line the change edited in place whose tool, rule, file,
     symbol, line and message main has, one for one among main's findings no head fingerprint took (spec 1568, 11 Nov 2026: one name added to
     a test's import line made the line's 44 old findings new and red, the fingerprint holding the line's text; the review: without the line,
-    a new uncited paragraph paired with main's old one the branch had cited). A head tree that does not annotate drops ruff's ANN (spec 1931)."""
+    a new uncited paragraph paired with main's old one the branch had cited). A head tree that does not annotate drops ruff's ANN (spec 1931).
+    A function over lizard's bar whose print main has is new where a change made it more complex, never where it is left or simplified
+    (spec 2095, 24 Nov 2026: 228 of the kit's functions are over CCN 10, steps.gated at 77, and one growing was never told); functions
+    sharing a print are weighed as one (grown, spec 2100)."""
     if tree is not None and not annotates(tree):
         head = [f for f in head if f["tool"] != "ruff" or f["rule"][:3] != "ANN"]
     mine, seen = {f["fingerprint"] for f in head}, {f["fingerprint"] for f in base}
@@ -774,8 +808,9 @@ def new(head: Found, base: Found, tree: Path | None = None) -> Found:
         f["message"],
     )
     left, fresh = [said(f) for f in base if f["fingerprint"] not in mine], []
+    grew = grown(head, base)
     for f in head:
-        if f["fingerprint"] in seen:
+        if f["fingerprint"] in seen and f["fingerprint"] not in grew:
             continue
         if said(f) in left:
             left.remove(said(f))
@@ -840,13 +875,14 @@ def blocking(f, blocks):
     return f["severity"] == "error" and (f["rule"] in rules or "*" in rules)
 
 
-def brief(new, blocks):
+def brief(new, blocks, locked=()):
     """The gate's lines for the new findings (spec 1238), each file:line, tool, rule and message: the blocking ones, which make the gate red,
-    and at most NOTES of the rest, the builder's notes, one per rule before any repeat."""
+    and at most NOTES of the rest, the builder's notes, one per rule before any repeat. One in a <locked> path is a note: the spec's locked
+    tests are the lock's, which the builder may never change (AUDIT1, 26 Nov 2026: 8 stops in 10-25 Nov on a lock's own lint)."""
     said = lambda f: (
         f"{f['file']}:{f['line']} {f['tool']} {f['rule']}: {' '.join(f['message'].split())}"
     )
-    red = [f for f in new if blocking(f, blocks)]
+    red = [f for f in new if blocking(f, blocks) and f["file"] not in locked]
     rest = [f for f in new if f not in red]
     first = {
         (f["tool"], f["rule"]): f for f in reversed(rest)

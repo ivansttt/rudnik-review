@@ -1,0 +1,25 @@
+rules:
+  - id: go-panic-on-error
+    metadata: {"rule": "go-panic-on-error", "evidence": ["https://github.com/kubernetes/kubernetes/pull/139944#discussion_r3465226425", "https://github.com/kubernetes/kubernetes/pull/139943#discussion_r3498022139", "https://github.com/etcd-io/etcd/pull/19195#discussion_r1935804483"]}
+    languages:
+      - go
+    message: Return recoverable errors instead of panicking with a Must helper
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: $PKG.$MUST(...)
+                  - pattern: $MUST(...)
+              - metavariable-regex:
+                  metavariable: $MUST
+                  regex: ^(Must|must)
+          - pattern: panic(...)
+      - pattern-inside: |
+          func $F(...) {
+            ...
+          }
+      - pattern-not-inside: |
+          func init() {
+            ...
+          }

@@ -1,0 +1,14 @@
+rules:
+  - id: java-non-atomic-mutation
+    metadata: {"rule": "java-non-atomic-mutation", "evidence": ["https://github.com/questdb/questdb/pull/5720#discussion_r2624150046", "https://github.com/questdb/questdb/pull/5679#discussion_r2109654755"]}
+    languages: [java]
+    severity: WARNING
+    message: Multi-step mutation is not atomic, leaving partial state on failure
+    pattern-either:
+      - pattern: $SVC.removeViewColumn($COL);
+      - patterns:
+          - pattern-inside: |
+              while (...) {
+                ...
+              }
+          - pattern: $WAL.commitMatView(commitBaseRefreshTxn, ...);

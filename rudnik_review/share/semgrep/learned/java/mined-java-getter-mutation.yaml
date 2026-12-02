@@ -1,0 +1,16 @@
+rules:
+  - id: java-getter-mutation
+    metadata: {"rule": "java-getter-mutation", "evidence": ["https://github.com/netty/netty/pull/10641#discussion_r511957711"]}
+    languages:
+      - java
+    message: Read-named method mutates its argument via a side effect
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          $RET $METHOD(..., $TYPE $ARG, ...) {
+            ...
+          }
+      - pattern: $ARG.set(...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: "^(get|find|query)"

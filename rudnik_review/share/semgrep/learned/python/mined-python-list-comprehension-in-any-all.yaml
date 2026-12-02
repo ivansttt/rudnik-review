@@ -1,0 +1,12 @@
+rules:
+  - id: python-list-comprehension-in-any-all
+    metadata: {"rule": "python-list-comprehension-in-any-all", "evidence": ["https://github.com/TheAlgorithms/Python/pull/8039#discussion_r1053260130", "https://github.com/TheAlgorithms/Python/pull/8036#discussion_r1062170578"]}
+    languages:
+      - python
+    severity: INFO
+    message: Pass a generator expression to all() or any() instead of a list comprehension to avoid allocating an unnecessary list and enable short-circuit evaluation.
+    patterns:
+      - pattern-either:
+          - pattern: all(...)
+          - pattern: any(...)
+      - pattern-regex: '(?s)\b(all|any)\(\s*\[.*?for.*?in.*?\]\s*\)'

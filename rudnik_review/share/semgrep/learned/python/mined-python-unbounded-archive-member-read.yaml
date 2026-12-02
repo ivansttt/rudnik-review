@@ -1,0 +1,14 @@
+rules:
+  - id: python-unbounded-archive-member-read
+    metadata: {"rule": "python-unbounded-archive-member-read", "evidence": ["https://github.com/crewAIInc/crewAI/pull/9184#discussion_r4496790210"]}
+    languages:
+      - python
+    severity: WARNING
+    message: >-
+      ZIP archive member is read by name without a member-count or byte budget,
+      allowing an untrusted archive to inflate without bound.
+    patterns:
+      - pattern: $ARCHIVE.read("...")
+      - pattern-inside: |
+          with zipfile.ZipFile($SRC) as $ARCHIVE:
+            ...

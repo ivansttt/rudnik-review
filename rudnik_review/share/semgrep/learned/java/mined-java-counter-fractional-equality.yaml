@@ -1,0 +1,13 @@
+rules:
+  - id: java-counter-fractional-equality
+    metadata: {"rule": "java-counter-fractional-equality", "evidence": ["https://github.com/apache/kafka/pull/20767#discussion_r2496629623", "https://github.com/apache/kafka/pull/20767#discussion_r2496632355"]}
+    languages:
+      - java
+    message: Comparing an integer counter to a non-integral computed value with == is brittle and fails for some inputs.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $X == $Y * 1.5
+          - pattern: $X * 1.5 == $Y
+          - pattern: $X == $Y * 0.5
+          - pattern: $X * 0.5 == $Y

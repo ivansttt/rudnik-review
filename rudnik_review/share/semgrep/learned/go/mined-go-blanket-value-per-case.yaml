@@ -1,0 +1,12 @@
+rules:
+  - id: go-blanket-value-per-case
+    metadata: {"rule": "go-blanket-value-per-case", "evidence": ["https://github.com/cilium/cilium/pull/40304#discussion_r2189321069", "https://github.com/cilium/cilium/pull/40123#discussion_r2159589748", "https://github.com/kubernetes/kubernetes/pull/143406#discussion_r4480858739"]}
+    languages:
+      - go
+    message: Use the per-case value instead of one fixed value or field applied to every case. A value that differs per case, such as a caller-supplied filter or a policy depending on the address type, is replaced by a blanket value or field.
+    severity: WARNING
+    pattern-either:
+      - pattern: destroySocket(..., 0xffff, ...)
+      - pattern: recordOperation(..., outcomeUnframedLegacyRead)
+      - pattern: advert.Service.AggregationLengthIPv4 != nil && svc.Spec.ExternalTrafficPolicy != slim_corev1.ServiceExternalTrafficPolicyLocal
+      - pattern: advert.Service.AggregationLengthIPv6 != nil && svc.Spec.ExternalTrafficPolicy != slim_corev1.ServiceExternalTrafficPolicyLocal

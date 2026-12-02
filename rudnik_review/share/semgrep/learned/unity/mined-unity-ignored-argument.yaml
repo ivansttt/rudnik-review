@@ -1,0 +1,20 @@
+rules:
+  - id: unity-ignored-argument
+    metadata: {"rule": "unity-ignored-argument", "evidence": ["https://github.com/dotnet/maui/pull/37802#discussion_r3858616827", "https://github.com/dotnet/maui/pull/37802#discussion_r3858616830", "https://github.com/dotnet/maui/pull/37802#discussion_r3858616833", "https://github.com/ppy/osu/pull/20809#discussion_r999889369"]}
+    languages:
+      - csharp
+    severity: WARNING
+    message: >-
+      A method accepts a caller-supplied argument but forwards a hardcoded value
+      to the base/delegate call (or omits it), silently overriding the caller's
+      explicit choice.
+    pattern-either:
+      - pattern: |
+          override $RET $NAME(..., $PTYPE $P = $DEFAULT) => base.$M(..., $P: true, ...);
+      - pattern: |
+          override $RET $NAME(..., $PTYPE $P = $DEFAULT) => base.$M(..., $P: false, ...);
+      - patterns:
+          - pattern: |
+              $RET $NAME(..., $PTYPE $P = $DEFAULT) => $RECV.$M(..., $LAST);
+          - metavariable-comparison:
+              comparison: str($LAST) != str($P)

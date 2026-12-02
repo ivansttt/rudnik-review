@@ -1,0 +1,9 @@
+rules:
+  - id: lua-module-level-shared-state
+    metadata: {"rule": "lua-module-level-shared-state", "evidence": ["https://github.com/koreader/koreader/pull/7751#discussion_r637893980"]}
+    languages:
+      - lua
+    severity: ERROR
+    message: Per-instance state `$NAME` is stored in a module-level local; all instances share this single value instead of keeping their own.
+    pattern: |
+      local $NAME = false

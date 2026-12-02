@@ -1,0 +1,33 @@
+rules:
+  - id: csharp-primitive-type-list-incomplete
+    metadata: {"rule": "csharp-primitive-type-list-incomplete", "evidence": ["https://github.com/dotnet/aspnetcore/pull/56372#discussion_r1653368402"]}
+    languages:
+      - csharp
+    message: "Code hardcodes a list of primitive/simple/built-in .NET types used to classify or exempt values and omits several standard types (byte, sbyte, nint, nuint, Half, Int128, etc.), so those types are misclassified or routed to the wrong path."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $T $VAR = [..., typeof(int), ...];
+          - pattern: $VAR = [..., typeof(int), ...];
+          - pattern: $T $VAR = new $TYPE[] {..., typeof(int), ...};
+          - pattern: $VAR = new $TYPE[] {..., typeof(int), ...};
+          - pattern: $T $VAR = new[] {..., typeof(int), ...};
+          - pattern: $VAR = new[] {..., typeof(int), ...};
+          - pattern: $T $VAR = new $TYPE(...) {..., typeof(int), ...};
+          - pattern: $VAR = new $TYPE(...) {..., typeof(int), ...};
+          - pattern: $T $VAR = new $TYPE {..., typeof(int), ...};
+          - pattern: $VAR = new $TYPE {..., typeof(int), ...};
+          - pattern: $T $VAR = new(...) {..., typeof(int), ...};
+          - pattern: $VAR = new(...) {..., typeof(int), ...};
+      - pattern-not: $T $VAR = [..., typeof(byte), ...];
+      - pattern-not: $VAR = [..., typeof(byte), ...];
+      - pattern-not: $T $VAR = new $TYPE[] {..., typeof(byte), ...};
+      - pattern-not: $VAR = new $TYPE[] {..., typeof(byte), ...};
+      - pattern-not: $T $VAR = new[] {..., typeof(byte), ...};
+      - pattern-not: $VAR = new[] {..., typeof(byte), ...};
+      - pattern-not: $T $VAR = new $TYPE(...) {..., typeof(byte), ...};
+      - pattern-not: $VAR = new $TYPE(...) {..., typeof(byte), ...};
+      - pattern-not: $T $VAR = new $TYPE {..., typeof(byte), ...};
+      - pattern-not: $VAR = new $TYPE {..., typeof(byte), ...};
+      - pattern-not: $T $VAR = new(...) {..., typeof(byte), ...};
+      - pattern-not: $VAR = new(...) {..., typeof(byte), ...};

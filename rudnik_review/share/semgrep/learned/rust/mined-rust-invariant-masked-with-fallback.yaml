@@ -1,9 +1,17 @@
 rules:
   - id: rust-invariant-masked-with-fallback
-    metadata: {"rule": "rust-invariant-masked-with-fallback", "evidence": ["https://github.com/rust-lang/rust/pull/162910#discussion_r4104072768", "https://github.com/rust-lang/rust/pull/160219#discussion_r3741767392"]}
-    languages: [rust]
-    message: "An invariant-guaranteed Option/Result is silently defaulted or discarded instead of asserted."
+    metadata: {"rule": "rust-invariant-masked-with-fallback", "evidence": ["https://github.com/rust-lang/rust/pull/162910#discussion_r4104072768", "https://github.com/rust-lang/rust/pull/160219#discussion_r3741767392", "https://github.com/denoland/deno/pull/34966#discussion_r3382520537"]}
+    languages:
+      - rust
+    message: >-
+      An Option/Result that an invariant guarantees is Some/Ok is silently
+      defaulted (unwrap_or(Default::default()) / unwrap_or_default()) or
+      discarded (let _ = ...) instead of asserting the invariant with
+      expect/unwrap or aborting.
     severity: WARNING
-    pattern-either:
-      - pattern: $O.unwrap_or(&Default::default())
-      - pattern: let _ = $R.set($V);
+    patterns:
+      - pattern-either:
+          - pattern: $X.unwrap_or(Default::default())
+          - pattern: $X.unwrap_or(&Default::default())
+          - pattern: $X.unwrap_or_default()
+          - pattern: let _ = $RECV.$METHOD(...);

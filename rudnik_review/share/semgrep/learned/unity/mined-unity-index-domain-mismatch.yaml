@@ -1,0 +1,14 @@
+rules:
+  - id: unity-index-domain-mismatch
+    metadata: {"rule": "unity-index-domain-mismatch", "evidence": ["https://github.com/dotnet/maui/pull/37387#discussion_r3834016563"]}
+    languages: [csharp]
+    severity: ERROR
+    message: A logical collection index is compared directly against a physical/visible panel index (FirstVisibleIndex/LastVisibleIndex) without the modulo/translation applied by a looped or virtualized view.
+    patterns:
+      - pattern-either:
+          - pattern: $POS < $PANEL.FirstVisibleIndex
+          - pattern: $POS > $PANEL.LastVisibleIndex
+          - pattern: $POS <= $PANEL.FirstVisibleIndex
+          - pattern: $POS >= $PANEL.LastVisibleIndex
+          - pattern: $POS == $PANEL.FirstVisibleIndex
+          - pattern: $POS == $PANEL.LastVisibleIndex

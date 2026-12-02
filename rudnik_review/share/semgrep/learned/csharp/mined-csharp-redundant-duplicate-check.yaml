@@ -1,0 +1,18 @@
+rules:
+  - id: csharp-redundant-duplicate-check
+    metadata: {"rule": "csharp-redundant-duplicate-check", "evidence": ["https://github.com/dotnet/aspnetcore/pull/52449#discussion_r1409988913"]}
+    languages:
+      - csharp
+    message: The condition '$COND' is checked again inside a block already guarded by the same condition, so the inner check is redundant.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          if ($COND)
+          {
+            ...
+            if ($COND)
+            {
+              ...
+            }
+            ...
+          }

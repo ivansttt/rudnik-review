@@ -1,0 +1,15 @@
+rules:
+- id: csharp-property-returns-itself
+  languages:
+  - regex
+  severity: ERROR
+  message: The property getter returns (or its setter assigns) the property itself, so using it recurses until StackOverflowException; use the backing field.
+  paths:
+    include:
+    - '*.cs'
+  patterns:
+  - pattern-either:
+    - pattern-regex: (?m)^(?![ \t]*(?://|/?\*|\*))[^\n]*?(?<![.\w])(\w+)\s*\{\s*get\s*\{\s*return\s+(?:this\.)?\1\s*;
+    - pattern-regex: (?m)^(?![ \t]*(?://|/?\*|\*))[^\n]*?(?<![.\w])(\w+)\s*\{\s*get\s*=>\s*(?:this\.)?\1\s*;
+    - pattern-regex: (?m)^[ \t]*(?:(?:public|private|protected|internal|static|override|virtual|sealed|new)\s+)+[\w<>\[\],.?]+\s+(\w+)\s*=>\s*(?:this\.)?\1\s*;
+    - pattern-regex: (?m)^(?![ \t]*(?://|/?\*|\*))[^\n]*?(?<![.\w])(\w+)\s*\{[^{}\n]*?\bset\s*(?:\{\s*|=>\s*)(?:this\.)?\1\s*=\s*value\s*;

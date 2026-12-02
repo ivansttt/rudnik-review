@@ -1,0 +1,23 @@
+rules:
+  - id: csharp-unchecked-buffer-slice
+    metadata: {"rule": "csharp-unchecked-buffer-slice", "evidence": ["https://github.com/PowerShell/PowerShell/pull/24600#discussion_r1857774100"]}
+    languages:
+      - csharp
+    message: >-
+      A fixed-size span is sliced with a length taken from a test hook without
+      verifying that the length does not exceed the buffer size. An oversized
+      value throws an out-of-range exception. Check the upper bound before
+      slicing.
+    severity: ERROR
+    patterns:
+      - pattern: |
+          if ($HOOK > 0)
+          {
+            ...
+            $LEN = $HOOK;
+            ...
+            $SPAN = $SPAN.Slice(0, $LEN);
+          }
+      - metavariable-pattern:
+          metavariable: $HOOK
+          pattern: InternalTestHooks.$PROP

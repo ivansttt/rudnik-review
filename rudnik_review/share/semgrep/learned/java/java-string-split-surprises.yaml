@@ -1,0 +1,15 @@
+rules:
+  - id: java-string-split-surprises
+    languages: [java]
+    severity: WARNING
+    message: >-
+      String.split takes a regular expression, and this single character is a regex metacharacter: "." and "|"
+      split on every character (giving an empty array), "$" and "^" match positions, and "*", "+", "?" throw
+      PatternSyntaxException. Escape it (for example "\\.") or use Pattern.quote.
+    patterns:
+      - pattern-either:
+          - pattern: $S.split("$R")
+          - pattern: $S.split("$R", $N)
+      - metavariable-regex:
+          metavariable: $R
+          regex: ^[.|$^*+?]$

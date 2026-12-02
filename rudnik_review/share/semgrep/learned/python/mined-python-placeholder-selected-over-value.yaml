@@ -1,0 +1,22 @@
+rules:
+  - id: python-placeholder-selected-over-value
+    metadata: {"rule": "python-placeholder-selected-over-value", "evidence": ["https://github.com/crewAIInc/crewAI/pull/8731#discussion_r4404908154"]}
+    languages:
+      - python
+    severity: WARNING
+    message: >-
+      A credential or config value resolved from several candidates treats a
+      placeholder or sentinel value as valid, so the placeholder can win
+      precedence over a real configured value.
+    patterns:
+      - pattern-inside: |
+          if not $CHECK(...):
+              ...
+      - metavariable-regex:
+          metavariable: $CHECK
+          regex: (?i).*(placeholder|sentinel).*
+      - pattern-either:
+          - pattern: $TARGET = $A or $B
+          - pattern: return $A or $B
+      - pattern-not: $TARGET = $CHECK(...) or $B
+      - pattern-not: return $CHECK(...) or $B

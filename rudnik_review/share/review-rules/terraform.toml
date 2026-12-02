@@ -1,0 +1,125 @@
+[[rule]]
+id = "terraform-redundant-boolean-flag"
+tier = "info"
+title = "Boolean flag duplicates a nullable value"
+look_for = "A boolean use_/enable_ variable is added whose true/false state merely duplicates whether a companion value variable (id, url, etc.) is null or empty, so the boolean can be derived from the value instead."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1000#discussion_r1342857138", "fix" = "69fefc9739c079c65d93bf32c718da579335a2cc"}, {"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1000#discussion_r1342858003", "fix" = "69fefc9739c079c65d93bf32c718da579335a2cc"}, {"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1000#discussion_r1342858245", "fix" = "69fefc9739c079c65d93bf32c718da579335a2cc"}]
+measured = {}
+trigger = ""
+question = "Does the hunk add a boolean use_/enable_ variable that only duplicates whether a companion value is set?"
+examples = ["@@ -57,6 +57,11 @@ module \"kube-hetzner\" {\n   # * For Hetzner locations see https://docs.hetzner.com/general/others/data-centers-and-connection/\n   network_region = \"eu-central\" # change to `us-east` if location is ash\n \n+  # If you want to create the private network before calling this module,\n+  # you can do so and pass its id here. NOTE: make sure to adapt network_ipv4_cidr accordingly", "@@ -58,9 +58,16 @@ module \"kube-hetzner\" {\n   network_region = \"eu-central\" # change to `us-east` if location is ash\n \n   # If you want to create the private network before calling this module,\n+  # you can do so and pass its id here. For example if you want to use a proxy\n+  # which only listens on your private network. Advanced use case.\n+  # \n+  # NOTE1: make sure to adapt network_ipv4_cidr, cluster_ipv4_cidr, and service_ipv4_cidr accordingly.\n+  #        If your network is created with 10.0.0.0/8, and you use subnet 10.128.0.0/9 for your\n+  #        non-k3s business, then adapting `network_ipv4_cidr = \"10.0.0.0/9\"` should be all you need.\n+  #\n+  # NOTE2: square brackets! This must be a list of length 1.\n+  #\n+  # existing_network_id = [hcloud_network.your_network.id]\n \n   # If you must change the network CIDR you can do so below, but it is highly advised against.\n   # network_ipv4_cidr = \"10.0.0.0/8\""]
+semgrep_asks = 1
+proposed = "warning"
+
+[[rule]]
+id = "terraform-conditional-inconsistent-types"
+tier = "info"
+title = "Conditional objects have inconsistent attribute sets"
+look_for = "A conditional expression or list literal produces objects where one branch omits an attribute (such as port) that the other branches set, causing Terraform's 'Inconsistent conditional result types' error."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/523#discussion_r1082501976", "fix" = "ce9a5c6a67f8b1ac43acba3c0d2169c621a7d1fb"}]
+measured = {}
+trigger = ""
+question = "Does the hunk add objects to a conditional or list where one object omits an attribute that the other objects in the same list set?"
+examples = ["@@ -129,85 +126,66 @@ locals {\n       direction = \"in\"\n       protocol  = \"tcp\"\n       port      = \"6443\"\n-      source_ips = [\n-        \"0.0.0.0/0\"\n-      ]\n+      source_ips = [\"0.0.0.0/0\", \"::/0\"]\n     },\n \n     # Allow all traffic to the ssh ports\n     {\n       direction = \"in\"\n       protocol  = \"tcp\"\n       port      = \"22\"\n-      source_ips = [\n-        \"0.0.0.0/0\"\n-      ]\n+      source_ips = [\"0.0.0.0/0\", \"::/0\"]\n     }\n     ], var.ssh_port == 22 ? [] : [\n     {\n       direction = \"in\"\n       protocol  = \"tcp\"\n       port      = var.ssh_port\n-      source_ips = [\n-        \"0.0.0.0/0\"\n-      ]\n+      source_ips = [\"0.0.0.0/0\", \"::/0\"]\n     },\n-    ],\n-    [\n+    ], !var.restrict_outbound_traffic ? [] : [\n       # Allow basic out traffic\n       # ICMP to ping outside services\n       {\n         direction = \"out\"\n         protocol  = \"icmp\"\n-        destination_ips = [\n-          \"0.0.0.0/0\"\n-        ]\n+        destination_ips = [\"0.0.0.0/0\", \"::/0\"]", "@@ -151,6 +151,7 @@ locals {\n       {\n         direction = \"out\"\n         protocol  = \"icmp\"\n+        port      = \"\"\n         destination_ips = [\"0.0.0.0/0\", \"::/0\"]\n       },\n "]
+semgrep_asks = 1
+semgrep = "semgrep/learned/terraform/mined-terraform-conditional-inconsistent-types.yaml"
+proposed = "error"
+
+[[rule]]
+id = "terraform-typo-in-text"
+tier = "info"
+title = "Typo or stray character in comment or string"
+look_for = "An added comment or string literal contains a misspelled word or a stray non-ASCII character."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1697#discussion_r2041796356", "fix" = "4d5211d1387e8f06ccfa2d0f138af6f5d8df2d3f"}, {"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/859#discussion_r1243854077", "fix" = "b2087876c13136f0f795b679a9c693f57bff93a8"}]
+measured = {}
+trigger = ""
+question = "Does the hunk add a comment or string with a misspelling or garbled character?"
+examples = ["@@ -487,6 +487,10 @@ module \"kube-hetzner\" {\n   # If you want to use a specific Hetzner CCM and CSI version, set them below; otherwise, leave them as-is for the latest versions.\n   # See https://github.com/hetznercloud/hcloud-cloud-controller-manager/releases for the available versions.\n   # hetzner_ccm_version = \"\"\n+\n+  # By default, new installationsπ use Helm to install Hetzner CCM. You can use the legacy deployment method (using `kubectl apply`) by setting `hetzner_ccm_use_helm = false`.", "@@ -488,7 +488,7 @@ module \"kube-hetzner\" {\n   # See https://github.com/hetznercloud/hcloud-cloud-controller-manager/releases for the available versions.\n   # hetzner_ccm_version = \"\"\n \n+  # By default, new installations use Helm to install Hetzner CCM. You can use the legacy deployment method (using `kubectl apply`) by setting `hetzner_ccm_use_helm = false`.\n   hetzner_ccm_use_helm = true\n \n   # See https://github.com/hetznercloud/csi-driver/releases for the available versions."]
+semgrep_asks = 1
+
+[[rule]]
+id = "terraform-outdated-pinned-version"
+tier = "info"
+title = "Pinned image or dependency version is outdated"
+look_for = "A base image, mirror URL, or dependency is pinned to a specific version that has already been superseded rather than tracking the current default."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1628#discussion_r2187012498", "fix" = "1188ee09c1bf2bd3bae30cdb0a99ed6dd9049d20"}, {"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1628#discussion_r2187012564", "fix" = "1188ee09c1bf2bd3bae30cdb0a99ed6dd9049d20"}, {"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1628#discussion_r2187015933", "fix" = "7e3f5683fb18d5aaa17903937e28e9ff8797956a"}]
+measured = {}
+trigger = "ubuntu|image|version|mirror|download"
+question = "Does the hunk pin a base image, mirror, or dependency to a version that is already outdated?"
+examples = ["@@ -0,0 +1,245 @@\n+/*\n+ * Creates a Leap Micro snapshot for Kube-Hetzner\n+ */\n+packer {\n+  required_plugins {\n+    hcloud = {\n+      version = \">= 1.0.5\"\n+      source  = \"github.com/hashicorp/hcloud\"\n+    }\n+  }\n+}\n+\n+variable \"hcloud_token\" {\n+  type      = string\n+  default   = env(\"HCLOUD_TOKEN\")\n+  sensitive = true\n+}\n+\n+# We download the OpenSUSE Leap Micro x86 image from an automatically selected mirror.\n+variable \"opensuse_leapmicro_x86_mirror_link\" {\n+  type    = string\n+  default = \"https://download.opensuse.org/distribution/leap-micro/6.1/appliances/openSUSE-Leap-Micro.x86_64-Base-qcow.qcow2\"\n+}\n+\n+# We download the OpenSUSE Leap Micro ARM image from an automatically selected mirror.\n+variable \"opensuse_leapmicro_arm_mirror_link\" {\n+  type    = string\n+  default = \"https://download.opensuse.org/distribution/leap-micro/6.1/appliances/openSUSE-Leap-Micro.aarch64-Base-qcow.qcow2\"\n+}\n+\n+# If you need to add other packages to the OS, do it here in the default value, like [\"vim\", \"curl\", \"wget\"]\n+# When looking for packages, you need to search for OpenSUSE Tumbleweed packages, as Leap Micro is based on Tumbleweed.\n+variable \"packages_to_install\" {\n+  type    = list(string)\n+  default = []\n+}\n+\n+locals {\n+  needed_packages = join(\" \", concat([\n+    \"busybox-bzip2\",\n+    \"container-selinux\",\n+    \"policycoreutils\",\n+    \"policycoreutils-devel\",\n+    \"policycoreutils-python-utils\",\n+    \"python3-policycoreutils\",\n+    \"python311-setools\",\n+    \"restorecond\",\n+    \"selinux-policy\",\n+    \"fuse-overlayfs\",\n+    #\"fuse\",\n+    #\"libfuse3\",\n+    \"audit\",\n+    \"open-iscsi\",\n+    \"nfs-client\",\n+    \"xfsprogs\",\n+    \"cryptsetup\",\n+    \"lvm2\",\n+    \"git\",\n+    \"cifs-utils\",\n+    \"bash-completion\",\n+    \"udica\"\n+  ], var.packages_to_install))\n+\n+  # leap_oss_packages = join(\" \", [\n+  #   #\"bind-utils\",\n+  #   \"bzip2\",\n+  #   \"wireguard-tools\",\n+  #   \"mtr\",\n+  #   \"tcpdump\"\n+  # ])\n+\n+  # Add local variables for inline shell commands\n+  download_image = \"wget --timeout=5 --waitretry=5 --tries=5 --retry-connrefused --inet4-only \"\n+\n+  write_image = <<-EOT\n+    set -ex\n+    echo 'Leap Micro image loaded, writing to disk... '\n+    qemu-img convert -p -f qcow2 -O host_device $(ls -a | grep -ie '^opensuse.*leap-micro.*qcow2$') /dev/sda\n+    echo 'done. Rebooting...'\n+    sleep 1 && udevadm settle && reboot\n+  EOT\n+\n+  install_packages = <<-EOT\n+    set -ex\n+\n+    # echo \"First reboot successful, installing needed packages...\"\n+    ARCH=$(uname -m)\n+    REPO_URL=\"https://ftp.rz.uni-wuerzburg.de/opensuse/distribution/leap-micro/6.1/product/repo/openSUSE-Leap-Micro-6.1-$ARCH\"\n+    transactional-update shell <<- EOF\n+    setenforce 0\n+\n+    # Added mirror with higher prio.\n+    # As of now (23.04.2025), the main repo doesn't have container-selinux in vers. 2.236\n+    # thereforce, we prioritize the mirrors, as they seem to have the proper versions\n+\n+    zypper ar \"$REPO_URL\" uni-wuerzburg-mirror\n+    zypper --non-interactive --gpg-auto-import-keys refresh\n+\n+    zypper --verbose --non-interactive install --allow-vendor-change ${local.needed_packages}\n+\n+    rpm --import https://rpm.rancher.io/public.key\n+    zypper --verbose --non-interactive install -y https://github.com/k3s-io/k3s-selinux/releases/download/v1.6.stable.1/k3s-selinux-1.6-1.slemicro.noarch.rpm\n+    zypper addlock k3s-selinux\n+\n+    restorecon -Rv /etc/selinux/targeted/policy\n+    restorecon -Rv /var/lib\n+    fixfiles restore\n+    touch /.autorelabel\n+\n+    echo so what do we have here\n+    rpm -qa |grep container\n+    zypper search-packages -s container-selinux\n+\n+    sed -i '/disable_root/c\\disable_root: false' /etc/cloud/cloud.cfg\n+    sed -i '/keys_to_console/s/^/#/' /etc/cloud/cloud.cfg\n+    sed -i '/^#*PermitRootLogin/s/.*/PermitRootLogin yes/' /etc/ssh/ssh_config.d/50-suse.conf\n+    setenforce 1\n+    EOF\n+    sleep 10 && udevadm settle && reboot", "@@ -133,7 +133,7 @@ locals {\n \n # Source for the Leap Micro x86 snapshot\n source \"hcloud\" \"leapmicro-x86-snapshot\" {\n+  image       = \"ubuntu-24.04\"\n   rescue      = \"linux64\"\n   location    = \"fsn1\"\n   server_type = \"cpx21\" # disk size of >= 40GiB is needed to install the Leap Micro image"]
+semgrep_asks = 1
+
+[[rule]]
+id = "terraform-var-overrides-default"
+tier = "info"
+title = "Variable assigned directly discards the default"
+look_for = "A config value is assigned straight from a variable (x = var.x), so an empty or unset variable overwrites the built-in default instead of falling back to it."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/693#discussion_r1155255119", "fix" = "463ff8f25be4f5d0a68c45d8e2ed6053a4a99531"}]
+measured = {}
+trigger = ""
+question = "Does the hunk assign a value directly from a variable (x = var.x), replacing a default even when the variable is empty?"
+examples = ["@@ -390,6 +390,8 @@ persistence:\n   %{if var.disable_hetzner_csi~}defaultClass: true%{else~}defaultClass: false%{endif~}\n   EOT\n \n+  csi_driver_smb_values = var.csi_driver_smb_values", "@@ -390,7 +390,8 @@ persistence:\n   %{if var.disable_hetzner_csi~}defaultClass: true%{else~}defaultClass: false%{endif~}\n   EOT\n \n+  csi_driver_smb_values = var.csi_driver_smb_values != \"\" ? var.csi_driver_smb_values : <<EOT\n+  EOT\n \n   nginx_values = var.nginx_values != \"\" ? var.nginx_values : <<EOT\n controller:"]
+semgrep_broad = 21
+semgrep_asks = 1
+proposed = "warning"
+
+[[rule]]
+id = "terraform-trigger-missing-input"
+tier = "info"
+title = "Triggers map omits a changing input"
+look_for = "A null_resource's triggers map does not include a variable the provisioned content depends on, so changing that variable will not re-run the provisioner."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/620#discussion_r1128333291", "fix" = "f3bdd1f475bccbbe780cdb4f24626333f06570d5"}]
+measured = {}
+trigger = "triggers"
+question = "Does the hunk add or edit a triggers map that omits a variable the provisioner's output depends on?"
+examples = ["@@ -86,6 +86,27 @@ resource \"random_password\" \"rancher_bootstrap\" {\n \n # This is where all the setup of Kubernetes components happen\n resource \"null_resource\" \"kustomization\" {\n+  triggers = {\n+    # Redeploy helm charts when the underlying values change\n+    helm_values_yaml = join(\"---\\n\", [\n+      local.traefik_values,\n+      local.nginx_values,\n+      local.calico_values,\n+      local.cilium_values,\n+      local.longhorn_values,\n+      local.cert_manager_values,\n+      local.rancher_values,\n+    ])\n+    # Redeploy when versions of addons need to be updated\n+    versions = join(\"\\n\", [\n+      var.cluster_autoscaler_version,\n+      var.hetzner_ccm_version,\n+      var.hetzner_csi_version,\n+      var.kured_version,", "@@ -95,8 +95,7 @@ resource \"null_resource\" \"kustomization\" {\n       local.cilium_values,\n       local.longhorn_values,\n       local.cert_manager_values,\n+      local.rancher_values\n     ])\n     # Redeploy when versions of addons need to be updated\n     versions = join(\"\\n\", [\n@@ -104,6 +103,7 @@ resource \"null_resource\" \"kustomization\" {\n       var.hetzner_ccm_version,\n       var.hetzner_csi_version,\n       var.kured_version,\n+      var.kured_options,\n       var.calico_version\n     ])\n   }"]
+semgrep_asks = 1
+proposed = "warning"
+
+[[rule]]
+id = "terraform-variable-missing-default"
+tier = "info"
+title = "Optional setting variable lacks a default"
+look_for = "A newly added variable block has no default value, turning an optional setting into a required input and breaking existing users."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/617#discussion_r1120888245", "fix" = "7ddb33279945dbe7637b4c0b01842f3beb18d52e"}]
+measured = {}
+trigger = "variable"
+question = "Does the hunk add a variable block with no default for a setting that should remain optional?"
+examples = ["@@ -73,6 +73,11 @@ variable \"server_type\" {\n   type        = string\n }\n \n+variable \"backups\" {\n+  description = \"Enable backups\"\n+  type        = bool\n+}\n+", "@@ -73,9 +73,10 @@ variable \"server_type\" {\n   type        = string\n }\n \n+variable \"enable_backups\" {\n+  description = \"Enable automatic backups via Hetzner\"\n   type        = bool\n+  default     = false\n }\n \n variable \"packages_to_install\" {"]
+semgrep_asks = 1
+semgrep_broad = 15
+proposed = "warning"
+
+[[rule]]
+id = "terraform-leftover-commented-code"
+tier = "info"
+title = "Commented-out code left in"
+look_for = "A hunk adds a block of commented-out code or commented-out variables that is dead and should be removed rather than kept."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1628#discussion_r2187011182", "fix" = "3f322a511fdd40e5dc90f00b671ec382ea7b7f45"}]
+measured = {}
+trigger = ""
+question = "Does the hunk add commented-out code that is dead and should be removed?"
+examples = ["@@ -0,0 +1,245 @@\n+/*\n+ * Creates a Leap Micro snapshot for Kube-Hetzner\n+ */\n+packer {\n+  required_plugins {\n+    hcloud = {\n+      version = \">= 1.0.5\"\n+      source  = \"github.com/hashicorp/hcloud\"\n+    }\n+  }\n+}\n+\n+variable \"hcloud_token\" {\n+  type      = string\n+  default   = env(\"HCLOUD_TOKEN\")\n+  sensitive = true\n+}\n+\n+# We download the OpenSUSE Leap Micro x86 image from an automatically selected mirror.\n+variable \"opensuse_leapmicro_x86_mirror_link\" {\n+  type    = string\n+  default = \"https://download.opensuse.org/distribution/leap-micro/6.1/appliances/openSUSE-Leap-Micro.x86_64-Base-qcow.qcow2\"\n+}\n+\n+# We download the OpenSUSE Leap Micro ARM image from an automatically selected mirror.\n+variable \"opensuse_leapmicro_arm_mirror_link\" {\n+  type    = string\n+  default = \"https://download.opensuse.org/distribution/leap-micro/6.1/appliances/openSUSE-Leap-Micro.aarch64-Base-qcow.qcow2\"\n+}\n+\n+# If you need to add other packages to the OS, do it here in the default value, like [\"vim\", \"curl\", \"wget\"]\n+# When looking for packages, you need to search for OpenSUSE Tumbleweed packages, as Leap Micro is based on Tumbleweed.\n+variable \"packages_to_install\" {\n+  type    = list(string)\n+  default = []\n+}\n+\n+locals {\n+  needed_packages = join(\" \", concat([\n+    \"busybox-bzip2\",\n+    \"container-selinux\",\n+    \"policycoreutils\",\n+    \"policycoreutils-devel\",\n+    \"policycoreutils-python-utils\",\n+    \"python3-policycoreutils\",\n+    \"python311-setools\",\n+    \"restorecond\",\n+    \"selinux-policy\",\n+    \"fuse-overlayfs\",\n+    #\"fuse\",\n+    #\"libfuse3\",\n+    \"audit\",\n+    \"open-iscsi\",\n+    \"nfs-client\",\n+    \"xfsprogs\",\n+    \"cryptsetup\",\n+    \"lvm2\",\n+    \"git\",\n+    \"cifs-utils\",\n+    \"bash-completion\",\n+    \"udica\"\n+  ], var.packages_to_install))\n+\n+  # leap_oss_packages = join(\" \", [\n+  #   #\"bind-utils\",\n+  #   \"bzip2\",\n+  #   \"wireguard-tools\",\n+  #   \"mtr\",\n+  #   \"tcpdump\"\n+  # ])", "@@ -61,14 +61,6 @@ locals {\n     \"udica\"\n   ], var.packages_to_install))\n \n   # Add local variables for inline shell commands\n   download_image = \"wget --timeout=5 --waitretry=5 --tries=5 --retry-connrefused --inet4-only \"\n "]
+semgrep_asks = 1
+
+[[rule]]
+id = "terraform-manual-ip-detection"
+tier = "info"
+title = "Manual IP-type detection instead of built-in functions"
+look_for = "IP address type is detected by string-searching for ':' or '.' rather than using Terraform's ipv6()/ipv4() functions, which mishandles some address forms."
+stack = "terraform"
+evidence = [{"url" = "https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1740#discussion_r2106728920", "fix" = "c5763b1155f0ba9cd3c1874153d55cc2bcf27beb"}]
+measured = {}
+trigger = "strcontains|ipv6|ipv4"
+question = "Does the hunk detect IPv4/IPv6 by searching strings for ':' or '.' instead of using ipv6()/ipv4()?"
+examples = ["@@ -1,6 +1,10 @@\n+locals {\n+  is_ipv6_address = strcontains(local.first_control_plane_ip, \":\") && !strcontains(local.first_control_plane_ip, \".\")\n+}\n+\n data \"remote_file\" \"kubeconfig\" {\n   conn {\n-    host        = local.first_control_plane_ip\n+    host        = local.is_ipv6_address ? \"[${local.first_control_plane_ip}]\" : local.first_control_plane_ip", "@@ -1,10 +1,6 @@\n data \"remote_file\" \"kubeconfig\" {\n   conn {\n+    host        = can(ipv6(local.first_control_plane_ip)) ? \"[${local.first_control_plane_ip}]\" : local.first_control_plane_ip\n     port        = var.ssh_port\n     user        = \"root\"\n     private_key = var.ssh_private_key"]
+semgrep = "semgrep/learned/terraform/mined-terraform-manual-ip-detection.yaml"
+

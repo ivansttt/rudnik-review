@@ -1,0 +1,16 @@
+rules:
+  - id: php-null-passed-to-string-function
+    metadata: {"rule": "php-null-passed-to-string-function", "evidence": ["https://github.com/laravel/framework/pull/53731#discussion_r1866786187"]}
+    languages:
+      - php
+    message: Possibly-null value passed to a function that requires a non-null string
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: parse_str($VALUE, ...)
+          - pattern: strlen($VALUE)
+          - pattern: strpos($VALUE, ...)
+          - pattern: htmlspecialchars($VALUE, ...)
+      - metavariable-pattern:
+          metavariable: $VALUE
+          pattern: $OBJ->$METHOD(...)

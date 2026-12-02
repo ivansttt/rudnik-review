@@ -1,0 +1,41 @@
+rules:
+  - id: python-copy-paste-wrong-method-call
+    metadata: {"rule": "python-copy-paste-wrong-method-call", "evidence": ["https://github.com/pandas-dev/pandas/pull/63773#discussion_r3134970855", "https://github.com/pandas-dev/pandas/pull/63773#discussion_r3134971455"]}
+    languages:
+      - python
+    message: Copy-pasted test body calls sibling method instead of method under test
+    severity: WARNING
+    pattern-either:
+      - patterns:
+          - pattern-inside: |
+              def $TEST(...):
+                  ...
+          - pattern-inside: |
+              if $COND:
+                  ...
+          - pattern: $OBJ.ceil(...)
+          - metavariable-regex:
+              metavariable: $TEST
+              regex: .*test_(floor|round)(_.*)?$
+      - patterns:
+          - pattern-inside: |
+              def $TEST(...):
+                  ...
+          - pattern-inside: |
+              if $COND:
+                  ...
+          - pattern: $OBJ.floor(...)
+          - metavariable-regex:
+              metavariable: $TEST
+              regex: .*test_(ceil|round)(_.*)?$
+      - patterns:
+          - pattern-inside: |
+              def $TEST(...):
+                  ...
+          - pattern-inside: |
+              if $COND:
+                  ...
+          - pattern: $OBJ.round(...)
+          - metavariable-regex:
+              metavariable: $TEST
+              regex: .*test_(floor|ceil)(_.*)?$

@@ -1,0 +1,18 @@
+rules:
+  - id: java-bad-datetime-pattern
+    languages: [java]
+    severity: WARNING
+    message: >-
+      This date-time pattern mixes up pattern letters: YYYY is the week-based year (wrong around New Year), DD is day of
+      year, lowercase mm between year and day is minutes, and hh without an am/pm marker (a, or B for the period of the
+      day) loses the half of the day. Use yyyy, dd, MM and HH (or add 'a').
+    patterns:
+      - pattern-either:
+          - pattern: new SimpleDateFormat("$F", ...)
+          - pattern: DateTimeFormatter.ofPattern("$F", ...)
+          - pattern: FastDateFormat.getInstance("$F", ...)
+          - pattern: DateFormatUtils.format($D, "$F", ...)
+          - pattern: $X.applyPattern("$F")
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?!.*'.*)(?:(?=.*YY)(?!.*w)|(?=.*(MM.?DD|DD.?MM))|(?=.*[yY]{2,}[-/.]mm[-/.]d)|(?=.*hh)(?!.*[aB])).*$

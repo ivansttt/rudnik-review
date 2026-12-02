@@ -1,0 +1,18 @@
+rules:
+  - id: python-state-flag-set-outside-guard
+    metadata: {"rule": "python-state-flag-set-outside-guard", "evidence": ["https://github.com/pandas-dev/pandas/pull/63303#discussion_r2648024039"]}
+    languages:
+      - python
+    message: >-
+      A boolean flag that records whether a guarded operation ran (e.g. `copy_made = True`)
+      is assigned outside the if block, so it is set even when the operation did not run.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          if $COND:
+              ...
+              $TARGET = $FUNC(...)
+          $FLAG = True
+      - metavariable-regex:
+          metavariable: $FLAG
+          regex: .*(made|done|created|copied|ran|changed|updated|executed|performed).*

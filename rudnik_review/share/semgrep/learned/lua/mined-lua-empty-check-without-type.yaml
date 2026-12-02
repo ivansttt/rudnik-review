@@ -1,0 +1,15 @@
+rules:
+  - id: lua-empty-check-without-type
+    metadata: {"rule": "lua-empty-check-without-type", "evidence": ["https://github.com/koreader/koreader/pull/12804#discussion_r1858552229"]}
+    languages:
+      - lua
+    message: Empty-string check applied to a value that may not be a string; non-string values are treated as non-empty strings and slip through. Check the value's type first.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if $X ~= "" then
+                ...
+          - pattern: |
+              if $X == "" then
+                ...

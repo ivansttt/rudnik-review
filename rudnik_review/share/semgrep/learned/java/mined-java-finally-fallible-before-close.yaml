@@ -1,0 +1,13 @@
+rules:
+  - id: java-finally-fallible-before-close
+    metadata: {"rule": "java-finally-fallible-before-close", "evidence": ["https://github.com/apache/kafka/pull/20749#discussion_r2770779741"]}
+    languages:
+      - java
+    message: A fallible call in finally before close can skip the close when it throws.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          finally {
+            $OP(...);
+            $RES.close();
+          }

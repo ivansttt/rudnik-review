@@ -1,0 +1,11 @@
+rules:
+  - id: python-replaced-handle-not-cancelled
+    metadata: {"rule": "python-replaced-handle-not-cancelled", "evidence": ["https://github.com/home-assistant/core/pull/182881#discussion_r4283389329"]}
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Stored cancellation handle overwritten without cancelling the old one, so
+      the stale timer can still fire. Pop and cancel the previous handle before
+      storing a new one for the same key.
+    pattern: |
+      $OBJ.setdefault($DATA, {})[$KEY] = async_call_later(...)

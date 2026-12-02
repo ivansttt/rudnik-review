@@ -1,0 +1,24 @@
+rules:
+  - id: kotlin-shell-injection
+    metadata: {"rule": "kotlin-shell-injection", "evidence": ["https://github.com/embabel/embabel-agent/pull/1948#discussion_r3836286364"]}
+    languages:
+      - kotlin
+    message: "Shell command injection via interpolating a value into a quoted shell word: A shell command string interpolates a variable directly into a quoted shell word, so $, backticks, or quotes in the value are evaluated by the shell, instead of passing the value as a positional argument."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              listOf($SH, "-c", $CMD, ...)
+          - pattern-inside: |
+              arrayOf($SH, "-c", $CMD, ...)
+          - pattern-inside: |
+              ProcessBuilder($SH, "-c", $CMD, ...)
+          - pattern-inside: |
+              ProcessBuilder(listOf($SH, "-c", $CMD, ...))
+      - pattern: $CMD
+      - metavariable-regex:
+          metavariable: $SH
+          regex: '.*(sh|bash|zsh).*'
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: '.*\$[a-zA-Z_].*'

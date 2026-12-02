@@ -1,0 +1,26 @@
+rules:
+  - id: swift-quadratic-string-building
+    metadata: {"rule": "swift-quadratic-string-building", "evidence": ["https://github.com/apple/swift-nio/pull/1001#discussion_r285912477", "https://github.com/apple/swift-nio/pull/585#discussion_r211158970"]}
+    languages:
+      - swift
+    message: String built by appending inside a loop is quadratic
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              var $STR = "..."
+              ...
+              for $X in $Y {
+                ...
+              }
+          - pattern-inside: |
+              var $STR = String(...)
+              ...
+              for $X in $Y {
+                ...
+              }
+      - pattern-either:
+          - pattern: $STR.append(...)
+          - pattern: $STR += ...
+          - pattern: $STR = $STR + ...
+          - pattern: $STR = ... + $STR

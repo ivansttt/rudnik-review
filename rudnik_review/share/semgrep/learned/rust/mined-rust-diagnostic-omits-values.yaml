@@ -1,0 +1,14 @@
+rules:
+  - id: rust-diagnostic-omits-values
+    metadata: {"rule": "rust-diagnostic-omits-values", "evidence": ["https://github.com/rust-lang/rust/pull/161178#discussion_r3885083650", "https://github.com/rust-lang/rust/pull/157886#discussion_r3410546160"]}
+    languages: [rust]
+    message: Diagnostic message omits the concrete items or values involved.
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          format!("struct expression has no field named `{}`", init.field)
+      - patterns:
+          - pattern: |
+              pub(crate) struct IncompatibleReexportStability;
+          - pattern-not: |
+              pub(crate) struct IncompatibleReexportStability<'a> { ... }

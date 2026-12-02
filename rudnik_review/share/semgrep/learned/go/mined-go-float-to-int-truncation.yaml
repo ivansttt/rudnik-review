@@ -1,0 +1,17 @@
+rules:
+  - id: go-float-to-int-truncation
+    metadata: {"rule": "go-float-to-int-truncation", "evidence": ["https://github.com/grafana/loki/pull/26514#discussion_r4587557006"]}
+    languages:
+      - go
+    message: "Round scaled values up instead of truncating a float to an integer"
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $INT($FLOAT(...) * ...)
+          - pattern: $INT(... * $FLOAT(...))
+      - metavariable-regex:
+          metavariable: $INT
+          regex: ^(int|int8|int16|int32|int64|uint|uint8|uint16|uint32|uint64|uintptr|byte|rune)$
+      - metavariable-regex:
+          metavariable: $FLOAT
+          regex: ^(float32|float64)$

@@ -1,0 +1,8 @@
+rules:
+  - id: csharp-assert-equal-self
+    metadata: {"rule": "csharp-assert-equal-self", "evidence": ["https://github.com/dotnet/aspnetcore/pull/42169#discussion_r898287225"]}
+    languages:
+      - csharp
+    message: Don't assert that a value is equal to itself in a test assertion.
+    severity: WARNING
+    pattern: Assert.Equal($X, $X)

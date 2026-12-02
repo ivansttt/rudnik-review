@@ -1,0 +1,7 @@
+rules:
+  - id: kotlin-reflection-private-constructor-test
+    metadata: {"rule": "kotlin-reflection-private-constructor-test", "evidence": ["https://github.com/embabel/embabel-agent/pull/1573#discussion_r3037335643", "https://github.com/embabel/embabel-agent/pull/1573#discussion_r3037344222"]}
+    languages: [java, kotlin]
+    message: Test invokes a private constructor via reflection, which is out of scope
+    severity: INFO
+    pattern: $X.setAccessible(true)

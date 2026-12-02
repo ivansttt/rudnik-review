@@ -1,0 +1,16 @@
+rules:
+  - id: sql-normalization-diverges-between-query-and-check
+    metadata: {"rule": "sql-normalization-diverges-between-query-and-check", "evidence": ["https://github.com/apache/superset/pull/39567#discussion_r3155004714"]}
+    languages:
+      - python
+    severity: WARNING
+    message: |
+      ILIKE is applied to a raw column, but the pattern was built from a
+      slugified/normalized identifier (e.g. _slugify strips apostrophes).
+      Normalize the SQL column the same way (e.g. func.replace) before
+      comparing, otherwise rows that should match are excluded.
+    patterns:
+      - pattern: $COL.ilike($PATTERN)
+      - metavariable-regex:
+          metavariable: $COL
+          regex: ".*_col$"

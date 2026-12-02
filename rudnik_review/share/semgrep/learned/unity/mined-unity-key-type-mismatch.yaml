@@ -1,0 +1,12 @@
+rules:
+  - id: unity-key-type-mismatch
+    metadata: {"rule": "unity-key-type-mismatch", "evidence": ["https://github.com/dotnet/maui/pull/38551#discussion_r4015786272"]}
+    languages:
+      - csharp
+    severity: ERROR
+    message: Look up collections by the same key type they are keyed by. `_gestureRecognizers` is keyed by the original recognizer object (a ChildGestureRecognizer for span gestures), but this lookup passes a TapGestureRecognizer key, so the entry is silently missed.
+    patterns:
+      - pattern: _gestureRecognizers.TryGetValue($KEY, out $VALUE)
+      - metavariable-type:
+          metavariable: $KEY
+          type: TapGestureRecognizer

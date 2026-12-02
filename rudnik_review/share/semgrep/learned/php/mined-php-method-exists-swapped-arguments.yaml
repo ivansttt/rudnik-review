@@ -1,0 +1,9 @@
+rules:
+  - id: php-method-exists-swapped-arguments
+    metadata: {"rule": "php-method-exists-swapped-arguments", "evidence": ["https://github.com/laravel/framework/pull/36037#discussion_r563866811"]}
+    patterns:
+      - pattern: method_exists("...", $OBJ)
+      - pattern-not: method_exists("...", "...")
+    message: "method_exists() expects the object or class name as the first argument and the method name as the second argument."
+    languages: [php]
+    severity: ERROR

@@ -1,0 +1,14 @@
+rules:
+  - id: sql-error-shape-single-assumption
+    metadata: {"rule": "sql-error-shape-single-assumption", "evidence": ["https://github.com/apache/superset/pull/43191#discussion_r3806865188", "https://github.com/apache/superset/pull/43191#discussion_r3806865195"]}
+    languages:
+      - typescript
+    message: >-
+      Error-response handling checks or dereferences the parsed message/error in
+      only one shape; sibling response shapes fall through or throw.
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          $ERR.status === 400 && $MSG && typeof $MSG === 'object'
+      - pattern: |
+          $ERR.status === 422 && $DATA.error.includes($ARG)

@@ -1,0 +1,28 @@
+rules:
+  - id: php-catch-exception-not-throwable
+    metadata: {"rule": "php-catch-exception-not-throwable", "evidence": ["https://github.com/matomo-org/matomo/pull/25229#discussion_r4001291068"]}
+    languages:
+      - php
+    message: >-
+      Catch of Exception misses Throwable errors in a best-effort handler; catch
+      \Throwable instead so errors such as TypeError or ValueError do not escape.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          try {
+            ...
+          } catch ($TYPE $E) {
+            ...
+          }
+      - pattern-not: |
+          try {
+            ...
+          } catch ($TYPE $E) {
+            ...
+            throw $EXPR;
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $TYPE
+          regex: '^(\\)?Exception$'
+      - focus-metavariable: $TYPE

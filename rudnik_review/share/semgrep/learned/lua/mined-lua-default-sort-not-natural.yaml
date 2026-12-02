@@ -1,0 +1,7 @@
+rules:
+  - id: lua-default-sort-not-natural
+    metadata: {"rule": "lua-default-sort-not-natural", "evidence": ["https://github.com/koreader/koreader/pull/13094#discussion_r1920948972"]}
+    languages: [lua]
+    message: Default table.sort comparator sorts numeric strings lexicographically; consider a natural sort.
+    severity: INFO
+    pattern: table.sort($LIST)

@@ -1,0 +1,43 @@
+rules:
+  - id: csharp-unnecessary-nullable-annotation
+    metadata: {"rule": "csharp-unnecessary-nullable-annotation", "evidence": ["https://github.com/dotnet/aspnetcore/pull/43124#discussion_r945521209", "https://github.com/dotnet/aspnetcore/pull/43124#discussion_r945521571"]}
+    languages:
+      - csharp
+    severity: WARNING
+    message: Remove unnecessary nullable annotations and null-forgiving operators
+    pattern-either:
+      - patterns:
+          - pattern: private readonly $T? $F;
+          - pattern-inside: |
+              class $C {
+                ...
+                $CTOR(...) {
+                  ...
+                  $F = $INIT;
+                  ...
+                }
+                ...
+              }
+          - pattern-not-inside: |
+              class $C {
+                ...
+                $CTOR(...) {
+                  ...
+                  if (...) {
+                    ...
+                    $F = $INIT;
+                    ...
+                  }
+                  ...
+                }
+                ...
+              }
+      - patterns:
+          - pattern-inside: |
+              $RET $M(..., $TYPE $PARAM, ...) {
+                ...
+              }
+          - pattern: $PARAM!
+          - metavariable-regex:
+              metavariable: $TYPE
+              regex: '^[^?]+$'

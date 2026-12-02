@@ -1,0 +1,20 @@
+rules:
+  - id: csharp-dispose-suppress-finalize
+    metadata: {"rule": "csharp-dispose-suppress-finalize", "evidence": ["https://github.com/microsoft/semantic-kernel/pull/11970#discussion_r2081162741", "https://github.com/microsoft/semantic-kernel/pull/11970#discussion_r2081166567", "https://github.com/microsoft/semantic-kernel/pull/11970#discussion_r2081172376"]}
+    languages:
+      - csharp
+    message: Call GC.SuppressFinalize in Dispose implementations.
+    severity: INFO
+    patterns:
+      - pattern: |
+          public void Dispose()
+          {
+            ...
+          }
+      - pattern-not: |
+          public void Dispose()
+          {
+            ...
+            GC.SuppressFinalize(...);
+            ...
+          }

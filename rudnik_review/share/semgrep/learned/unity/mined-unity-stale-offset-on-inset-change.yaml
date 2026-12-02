@@ -1,0 +1,14 @@
+rules:
+  - id: unity-stale-offset-on-inset-change
+    metadata: {"rule": "unity-stale-offset-on-inset-change", "evidence": ["https://github.com/dotnet/maui/pull/37060#discussion_r3723265055", "https://github.com/dotnet/maui/pull/37060#discussion_r3724978499"]}
+    languages:
+      - csharp
+    severity: WARNING
+    message: "Update inset-dependent scroll coordinates when layout insets change"
+    patterns:
+      - pattern-inside: |
+          void Scrolled(...)
+          {
+            ...
+          }
+      - pattern: $VIEW.HorizontalOffset = $PV.ContentOffset.X + $INSET.Left;

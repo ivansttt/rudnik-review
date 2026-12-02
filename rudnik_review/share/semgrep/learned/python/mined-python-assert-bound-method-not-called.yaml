@@ -1,0 +1,10 @@
+rules:
+  - id: python-assert-bound-method-not-called
+    metadata: {"rule": "python-assert-bound-method-not-called", "evidence": ["https://github.com/pandas-dev/pandas/pull/61340#discussion_r2056466446"]}
+    languages:
+      - python
+    message: Assert tests the truthiness of a bound method such as .all/.any without calling it, so the assertion always passes.
+    severity: WARNING
+    pattern-either:
+      - pattern: assert $X.all
+      - pattern: assert $X.any

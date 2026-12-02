@@ -1,0 +1,12 @@
+rules:
+  - id: php-localized-message-comparison
+    metadata: {"rule": "php-localized-message-comparison", "evidence": ["https://github.com/matomo-org/matomo/pull/25621#discussion_r4457447151"]}
+    message: Comparing a translated message string for control flow
+    severity: INFO
+    languages: [php]
+    patterns:
+      - pattern-either:
+          - pattern: if ($X === translate($MSG)) { ... }
+          - pattern: if ($X !== translate($MSG)) { ... }
+          - pattern: if ($X === Piwik::translate($MSG)) { ... }
+          - pattern: if ($X !== Piwik::translate($MSG)) { ... }

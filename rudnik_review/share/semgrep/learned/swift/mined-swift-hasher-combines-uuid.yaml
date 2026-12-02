@@ -1,0 +1,13 @@
+rules:
+  - id: swift-hasher-combines-uuid
+    metadata: {"rule": "swift-hasher-combines-uuid", "evidence": ["https://github.com/kickstarter/ios-oss/pull/2540#discussion_r2214395946"]}
+    languages:
+      - swift
+    message: Hashable.hash(into:) combines a newly created UUID, which produces a different hash value on each call.
+    severity: WARNING
+    pattern: |
+      func hash(into $H: inout Hasher) {
+        ...
+        $H.combine(UUID(...))
+        ...
+      }

@@ -1,0 +1,14 @@
+rules:
+  - id: lua-missing-condition-in-or-list
+    metadata: {"rule": "lua-missing-condition-in-or-list", "evidence": ["https://github.com/koreader/koreader/pull/13068#discussion_r1917354250"]}
+    languages: [lua]
+    severity: WARNING
+    message: Boolean state omits one of its dependent settings
+    patterns:
+      - pattern-inside: |
+          checked_func = function()
+            ...
+          end
+      - pattern-either:
+          - pattern: return $S:isTrue("screensaver_exclude_finished_books") or $S:isTrue("screensaver_hide_cover_in_filemanager")
+          - pattern: return $S:isTrue("screensaver_hide_cover_in_filemanager") or $S:isTrue("screensaver_exclude_finished_books")

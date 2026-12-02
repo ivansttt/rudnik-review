@@ -1,0 +1,15 @@
+rules:
+  - id: go-premature-success-log
+    metadata: {"rule": "go-premature-success-log", "evidence": ["https://github.com/kubernetes/kubernetes/pull/138624#discussion_r3160774268"]}
+    languages:
+      - go
+    message: Log completion only after the operation succeeds
+    severity: WARNING
+    patterns:
+      - pattern: |
+          $LOGGER.Info($MSG, ...)
+          ...
+          syscall.Rmdir(...)
+      - metavariable-regex:
+          metavariable: $MSG
+          regex: '(?i).*(cleaned up|completed).*'

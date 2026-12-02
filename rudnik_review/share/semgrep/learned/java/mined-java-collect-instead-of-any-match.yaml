@@ -1,0 +1,22 @@
+rules:
+  - id: java-collect-instead-of-any-match
+    metadata: {"rule": "java-collect-instead-of-any-match", "evidence": ["https://github.com/apache/flink/pull/20252#discussion_r925761387"]}
+    languages:
+      - java
+    message: >-
+      Filtered stream is collected into a List only to test emptiness; use
+      anyMatch()/noneMatch() to short-circuit without materializing the list.
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          $TYPE $LIST = $SRC.stream().filter($PRED).collect(Collectors.toList());
+          ...
+      - pattern-either:
+          - pattern: |
+              if (!$LIST.isEmpty()) {
+                ...
+              }
+          - pattern: |
+              if ($LIST.size() > 0) {
+                ...
+              }

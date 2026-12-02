@@ -1,0 +1,8 @@
+rules:
+  - id: csharp-span-toarray-copyto
+    metadata: {"rule": "csharp-span-toarray-copyto", "evidence": ["https://github.com/dotnet/aspnetcore/pull/43202#discussion_r943368135"]}
+    languages:
+      - csharp
+    message: Use Span.CopyTo directly instead of allocating an intermediate array with ToArray().CopyTo.
+    severity: INFO
+    pattern: $SPAN.ToArray().CopyTo(...)

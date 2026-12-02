@@ -1,0 +1,14 @@
+rules:
+  - id: csharp-debug-assert-side-effects
+    metadata: {"rule": "csharp-debug-assert-side-effects", "evidence": ["https://github.com/dotnet/aspnetcore/pull/48368#discussion_r1201283331"]}
+    languages:
+      - csharp
+    message: Don't evaluate expressions with side effects or out parameters inside Debug.Assert, as Debug.Assert calls are compiled away in release builds.
+    severity: WARNING
+    pattern-either:
+      - pattern: Debug.Assert($F(..., out $ARG, ...) == $VAL);
+      - pattern: Debug.Assert($F(..., out $ARG, ...) == $VAL, ...);
+      - pattern: Debug.Assert($F(..., out $ARG, ...) != $VAL);
+      - pattern: Debug.Assert($F(..., out $ARG, ...) != $VAL, ...);
+      - pattern: Debug.Assert($F(..., out $ARG, ...));
+      - pattern: Debug.Assert($F(..., out $ARG, ...), ...);

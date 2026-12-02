@@ -1,0 +1,7 @@
+rules:
+  - id: python-float-formatted-without-precision
+    metadata: {"rule": "python-float-formatted-without-precision", "evidence": ["https://github.com/pypa/pip/pull/7826#discussion_r389408014", "https://github.com/pypa/pip/pull/7826#discussion_r389408063"]}
+    languages: [python]
+    message: Float percent formatted without integer precision
+    severity: INFO
+    pattern: '"{percent}%"'

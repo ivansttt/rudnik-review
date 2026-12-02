@@ -1,0 +1,8 @@
+rules:
+  - id: unity-skip-zero
+    metadata: {"rule": "unity-skip-zero", "evidence": ["https://github.com/ppy/osu/pull/35057#discussion_r2361332580"]}
+    languages:
+      - csharp
+    message: Calling Skip(0) performs no skipping and is likely an off-by-one error.
+    pattern: $X.Skip(0)
+    severity: WARNING

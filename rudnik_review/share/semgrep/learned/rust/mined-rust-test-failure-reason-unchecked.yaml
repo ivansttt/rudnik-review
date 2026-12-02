@@ -1,0 +1,10 @@
+rules:
+  - id: rust-test-failure-reason-unchecked
+    metadata: {"rule": "rust-test-failure-reason-unchecked", "evidence": ["https://github.com/rust-lang/rust/pull/159717#discussion_r3638943641"]}
+    languages:
+      - rust
+    message: Expected-failure test does not assert the failure reason
+    severity: WARNING
+    patterns:
+      - pattern: $CMD.run_fail();
+      - pattern-not: $CMD.run_fail().$ASSERT(...);

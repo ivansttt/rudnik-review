@@ -1,0 +1,16 @@
+rules:
+  - id: java-wrong-comparison-message
+    metadata: {"rule": "java-wrong-comparison-message", "evidence": ["https://github.com/apache/kafka/pull/21491#discussion_r2817318288", "https://github.com/apache/kafka/pull/21065#discussion_r2674366580"]}
+    languages:
+      - java
+    message: Error message states the opposite direction from the check.
+    severity: ERROR
+    pattern-either:
+      - pattern: |
+          if ($X > $Y) {
+            throw new $E($A + " must be greater than or equal to " + $B);
+          }
+      - pattern: |
+          if ($X.isInflight()) {
+            throw new $E("Attempting to deallocate a batch that is not inflight. Batch is " + $B);
+          }

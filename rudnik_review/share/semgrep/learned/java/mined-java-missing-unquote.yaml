@@ -1,0 +1,17 @@
+rules:
+  - id: java-missing-unquote
+    metadata: {"rule": "java-missing-unquote", "evidence": ["https://github.com/questdb/questdb/pull/6842#discussion_r2884662233"]}
+    mode: taint
+    languages:
+      - java
+    message: Lexer token passed to getColumnIndexQuiet without unquoting it first, so a quoted identifier never matches during duplicate detection. Wrap the token in unquote().
+    severity: ERROR
+    pattern-sources:
+      - pattern-either:
+          - pattern: $TOK = SqlUtil.fetchNext($LEXER)
+          - pattern: $TOK = expectToken($LEXER, ...)
+          - pattern: $TOK = maybeExpectToken($LEXER, ...)
+    pattern-sinks:
+      - pattern: $RECEIVER.getColumnIndexQuiet($TOK)
+    pattern-sanitizers:
+      - pattern: unquote($TOK)

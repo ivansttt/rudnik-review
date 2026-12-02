@@ -1,0 +1,23 @@
+rules:
+  - id: java-optional-field
+    metadata: {"rule": "java-optional-field", "evidence": ["https://github.com/apache/flink/pull/24991#discussion_r1658235602", "https://github.com/apache/flink/pull/24991#discussion_r1658266217"]}
+    languages:
+      - java
+    message: Optional should not be used as a field type; use a nullable reference instead.
+    severity: INFO
+    patterns:
+      - pattern-inside: |
+          class $C {
+            ...
+          }
+      - pattern-not-inside: |
+          $RET $M(...) {
+            ...
+          }
+      - pattern-not-inside: |
+          $C(...) {
+            ...
+          }
+      - pattern-either:
+          - pattern: Optional<$T> $F;
+          - pattern: Optional<$T> $F = $INIT;

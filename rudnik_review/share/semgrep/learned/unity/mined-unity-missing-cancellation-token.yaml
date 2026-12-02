@@ -1,0 +1,9 @@
+rules:
+  - id: unity-missing-cancellation-token
+    metadata: {"rule": "unity-missing-cancellation-token", "evidence": ["https://github.com/ppy/osu/pull/38978#discussion_r4192018055", "https://github.com/ppy/osu/pull/38978#discussion_r4192021146"]}
+    pattern-either:
+      - pattern: $LOCK.WaitAsync()
+      - pattern: $SOCK.SendAsync($A, $B, $C, CancellationToken.None)
+    message: Pass the running operation's cancellation token.
+    languages: [csharp]
+    severity: WARNING

@@ -1,0 +1,11 @@
+rules:
+  - id: rust-redundant-upstream-check
+    metadata: {"rule": "rust-redundant-upstream-check", "evidence": ["https://github.com/rust-lang/rust/pull/156370#discussion_r3542709674", "https://github.com/rust-lang/rust/pull/156370#discussion_r3544463444"]}
+    languages:
+      - rust
+    message: Redundant check for duplicate explicit impls that an earlier rustc_passes pass already detects and reports.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: explicit_impls.next().is_some()
+          - pattern: explicit_impls.len() == 1

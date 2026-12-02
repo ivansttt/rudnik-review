@@ -1,0 +1,11 @@
+rules:
+  - id: python-unbounded-cache
+    metadata: {"rule": "python-unbounded-cache", "evidence": ["https://github.com/crewAIInc/crewAI/pull/9184#discussion_r4496790227"]}
+    languages:
+      - python
+    message: Cache evicts only by entry count (len) with no memory or size budget, so a few large entries can exhaust memory.
+    severity: WARNING
+    pattern: |
+      while len($CACHE) > $LIMIT:
+          ...
+          $CACHE.popitem(...)

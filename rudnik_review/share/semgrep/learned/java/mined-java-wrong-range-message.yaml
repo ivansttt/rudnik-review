@@ -1,9 +1,25 @@
 rules:
   - id: java-wrong-range-message
-    metadata: {"rule": "java-wrong-range-message", "evidence": ["https://github.com/netty/netty/pull/10175#discussion_r407974543"]}
-    languages: [java]
-    message: The exception message states an allowed port range that contradicts the validation bounds (the check allows 0-65535, but the message says 1-65535).
+    metadata: {"rule": "java-wrong-range-message", "evidence": ["https://github.com/netty/netty/pull/10175#discussion_r407974543", "https://github.com/apache/flink/pull/16088#discussion_r646434410"]}
+    languages:
+      - java
+    message: >-
+      The error message states an allowed range or bound that contradicts the
+      bounds actually checked by the guard condition.
     severity: WARNING
     patterns:
-      - pattern: |
-          throw new IllegalArgumentException("invalid port: " + $PORT + " (expected: 1 ~ 65535)");
+      - pattern-either:
+          - patterns:
+              - pattern: |
+                  if ($P < 0 || $P > $MAX) {
+                    throw new $EX("..." + $P + $MSG);
+                  }
+              - metavariable-regex:
+                  metavariable: $MSG
+                  regex: ".*expected: 1 ~.*"
+          - patterns:
+              - pattern: |
+                  checkArgument($X >= 1, String.format($FMT, ...));
+              - metavariable-regex:
+                  metavariable: $FMT
+                  regex: ".*bigger than 1.*"

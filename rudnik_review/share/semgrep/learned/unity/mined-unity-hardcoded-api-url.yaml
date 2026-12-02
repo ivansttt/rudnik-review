@@ -1,0 +1,9 @@
+rules:
+  - id: unity-hardcoded-api-url
+    metadata: {"rule": "unity-hardcoded-api-url", "evidence": ["https://github.com/ppy/osu/pull/20754#discussion_r996468642"]}
+    languages:
+      - csharp
+    message: Read the API base URL from configuration, not a hardcoded production root
+    severity: WARNING
+    patterns:
+      - pattern-regex: 'https?://osu\.ppy\.sh'

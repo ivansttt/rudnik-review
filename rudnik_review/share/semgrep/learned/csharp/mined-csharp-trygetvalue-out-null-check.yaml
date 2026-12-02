@@ -1,0 +1,44 @@
+rules:
+  - id: csharp-trygetvalue-out-null-check
+    metadata: {"rule": "csharp-trygetvalue-out-null-check", "evidence": ["https://github.com/PowerShell/PowerShell/pull/23952#discussion_r1639173520"]}
+    languages:
+      - csharp
+    message: Null-check the out value of TryGetValue when the dictionary can hold nulls
+    severity: WARNING
+    patterns:
+      - pattern: $DICT.TryGetValue($KEY, out $TYPE $VAL)
+      - pattern-inside: if (...) $BODY
+      - pattern-not-inside: if (... && $VAL != null) $BODY
+      - pattern-not-inside: if (... && $VAL is not null) $BODY
+      - pattern-not-inside: if ($VAL != null && ...) $BODY
+      - pattern-not-inside: if ($VAL is not null && ...) $BODY
+      - pattern-not-inside: |
+          if (...) {
+            ...
+            if ($VAL != null) { ... }
+            ...
+          }
+      - pattern-not-inside: |
+          if (...) {
+            ...
+            if ($VAL is not null) { ... }
+            ...
+          }
+      - pattern-not-inside: |
+          if (...) {
+            ...
+            if ($VAL == null) { ... }
+            ...
+          }
+      - pattern-not-inside: |
+          if (...) {
+            ...
+            if ($VAL is null) { ... }
+            ...
+          }
+      - pattern-not-inside: |
+          if (...) {
+            ...
+            ArgumentNullException.ThrowIfNull($VAL);
+            ...
+          }

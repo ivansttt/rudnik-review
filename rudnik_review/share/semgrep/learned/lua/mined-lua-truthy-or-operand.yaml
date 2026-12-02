@@ -1,0 +1,13 @@
+rules:
+  - id: lua-truthy-or-operand
+    metadata: {"rule": "lua-truthy-or-operand", "evidence": ["https://github.com/koreader/koreader/pull/12000#discussion_r1632193357"]}
+    languages: [lua]
+    severity: WARNING
+    message: A bare literal OR'd into a comparison is always truthy.
+    patterns:
+      - pattern-either:
+          - pattern: $X == $Y or $STR
+          - pattern: $X == $Y or $STR or $STR2
+      - metavariable-regex:
+          metavariable: $STR
+          regex: '^".*"$'

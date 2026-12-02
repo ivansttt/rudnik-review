@@ -1,0 +1,19 @@
+rules:
+  - id: java-lost-exception-fallback
+    metadata: {"rule": "java-lost-exception-fallback", "evidence": ["https://github.com/apache/flink/pull/28140#discussion_r3217682194"]}
+    languages:
+      - java
+    message: >-
+      REGEXP_PATTERN_CACHE.get may throw PatternSyntaxException for an invalid
+      non-literal regex; the removed catch used to return null, but the exception
+      now propagates.
+    severity: ERROR
+    patterns:
+      - pattern: |
+          REGEXP_PATTERN_CACHE.get(...)
+      - pattern-not-inside: |
+          try {
+            ...
+          } catch (PatternSyntaxException $E) {
+            ...
+          }

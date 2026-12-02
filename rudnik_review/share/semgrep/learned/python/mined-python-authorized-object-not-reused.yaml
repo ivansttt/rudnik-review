@@ -1,0 +1,10 @@
+rules:
+  - id: python-authorized-object-not-reused
+    metadata: {"rule": "python-authorized-object-not-reused", "evidence": ["https://github.com/langflow-ai/langflow/pull/16461#discussion_r4606536170"]}
+    languages:
+      - python
+    severity: WARNING
+    message: "Authorized object re-fetched by a non-unique key; pass expected_record instead of re-fetching by name"
+    patterns:
+      - pattern: backend_for_name($OWNER, $NAME, ...)
+      - pattern-not: backend_for_name(..., expected_record=..., ...)

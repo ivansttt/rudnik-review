@@ -1,0 +1,13 @@
+rules:
+  - id: java-skip-all-readable
+    metadata: {"rule": "java-skip-all-readable", "evidence": ["https://github.com/netty/netty/pull/13497#discussion_r1267853356", "https://github.com/netty/netty/pull/13789#discussion_r1457733170"]}
+    languages: [java]
+    severity: WARNING
+    message: Advances the entire remaining input where only the consumed part should be advanced
+    patterns:
+      - pattern: $BUF.skipBytes($BUF.readableBytes());
+      - pattern-not-inside: |
+          if ($COND) {
+            ...
+            return;
+          }

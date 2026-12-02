@@ -1,0 +1,9 @@
+rules:
+  - id: unity-scroll-position-orientation
+    metadata: {"rule": "unity-scroll-position-orientation", "evidence": ["https://github.com/dotnet/maui/pull/29527#discussion_r3304599121", "https://github.com/dotnet/maui/pull/29527#discussion_r3307667175"]}
+    languages:
+      - csharp
+    message: Use orientation-aware scroll position when scrolling an item into view
+    severity: WARNING
+    patterns:
+      - pattern: $VIEW.ScrollToItem($INDEX, UICollectionViewScrollPosition.CenteredHorizontally, $ANIMATE);

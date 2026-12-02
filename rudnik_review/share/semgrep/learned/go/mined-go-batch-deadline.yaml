@@ -1,0 +1,16 @@
+rules:
+  - id: go-batch-deadline
+    metadata: {"rule": "go-batch-deadline", "evidence": ["https://github.com/caddyserver/caddy/pull/8309#discussion_r4433539089", "https://github.com/caddyserver/caddy/pull/8309#discussion_r4477861971"]}
+    languages:
+      - go
+    message: >-
+      A fresh relative deadline is computed per item (write deadline or
+      timeout) instead of using one absolute deadline for the whole batch.
+      Compute the deadline once before the loop and pass it through.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $C.SetWriteDeadline(time.Now().Add($T))
+          - pattern: $C.SetDeadline(time.Now().Add($T))
+          - pattern: $C.SetReadDeadline(time.Now().Add($T))
+          - pattern: $X := time.Now().Add($T)

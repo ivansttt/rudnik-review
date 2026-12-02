@@ -1,0 +1,12 @@
+rules:
+  - id: unity-derived-type-over-spec
+    metadata: {"rule": "unity-derived-type-over-spec", "evidence": ["https://github.com/dotnet/maui/pull/24109#discussion_r1714169699", "https://github.com/dotnet/maui/pull/24109#discussion_r1717547785"]}
+    pattern-either:
+      - pattern: $X is MauiWinUIWindow $Y
+      - pattern: $X is MauiWinUIWindow
+      - pattern: $X as MauiWinUIWindow
+      - pattern: (MauiWinUIWindow)$X
+    message: "Prefer the base platform type over a framework-specific subclass"
+    languages:
+      - csharp
+    severity: WARNING

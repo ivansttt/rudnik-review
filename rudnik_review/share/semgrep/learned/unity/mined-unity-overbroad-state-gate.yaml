@@ -1,0 +1,12 @@
+rules:
+  - id: unity-overbroad-state-gate
+    metadata: {"rule": "unity-overbroad-state-gate", "evidence": ["https://github.com/ppy/osu/pull/25510#discussion_r1400099573"]}
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      This guard rejects every state that is not Online and returns early,
+      instead of blocking only the invalid state (Offline). Intermediate valid
+      states (e.g. Connecting, Failing) are also rejected.
+    pattern: |
+      if ($X.State.Value != $E.Online)
+          return;

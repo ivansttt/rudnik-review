@@ -1,0 +1,13 @@
+rules:
+  - id: csharp-equals-disjunction
+    metadata: {"rule": "csharp-equals-disjunction", "evidence": ["https://github.com/dotnet/aspnetcore/pull/46291#discussion_r1091177059"]}
+    patterns:
+      - pattern-inside: |
+          bool $METHOD(...) {
+            ...
+          }
+      - pattern: return $A || $B;
+      - pattern-not: return ReferenceEquals($X, $Y) || $Z;
+    message: Field comparisons in Equals must be combined with &&, not ||.
+    severity: ERROR
+    languages: [csharp]

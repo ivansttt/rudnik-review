@@ -1,0 +1,25 @@
+rules:
+  - id: java-null-default-instead-of-abstract
+    metadata: {"rule": "java-null-default-instead-of-abstract", "evidence": ["https://github.com/apache/lucene/pull/15565#discussion_r3154241324", "https://github.com/apache/kafka/pull/21261#discussion_r2678865866"]}
+    languages:
+      - java
+    message: Concrete method in an abstract class returns a null/no-op placeholder instead of being declared abstract
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          abstract class $CLASS {
+            ...
+          }
+      - pattern-either:
+          - pattern: |
+              $NAME(...) {
+                return null;
+              }
+          - patterns:
+              - pattern: |
+                  $NAME(...) {
+                  }
+              - pattern-not: |
+                  abstract $NAME(...) {
+                    ...
+                  }

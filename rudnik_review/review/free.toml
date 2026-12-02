@@ -1,0 +1,77 @@
+# The languages whose source the free review reads, one table each (spec 2049, 21 Nov 2026). The analysers' globs took lockfiles,
+# configs and docs as well: over the last 300 commits of the label corpus' 84 repositories, 16,151 of the 87,100 files a free review
+# would take were such files, 1,375 more sat in a vendored folder and 223 were named as generated, and 5,071 of the 19,723 commits it
+# would review held nothing else. Each costs the local model a request and up to three traces, and no scorecard measures a free claim on
+# one: its cases change .py, .java, .cs, .go and .md files. So: every programming language's globs the analysers give, and no data,
+# config, lock, doc, SQL, Terraform or Dockerfile glob. A spec whose scorecard measures another adds its row.
+# `bar` is the least weight of `real` a traced claim needs (spec 2050, 21 Nov 2026). Every judged claim of scorecards v10-v12q's planted,
+# commits and bugs tracks, replayed at bars 0.9 to 0.9999 (right / false claims, at 0.9 -> 0.999): Java 43/13 -> 35/5 and Go 30/40 ->
+# 25/25 gain precision for a bug found each; Python (39/18 -> 32/14) and C# (32/10 -> 25/9) lose bugs for none, so they keep 0.9, as does
+# a language no scorecard measured. The weight sits at 0.99 or over for most claims, right or false: a small lever, kept here as data.
+# `straight` instead of `bar` asks the claim STRAIGHT, no trace, and keeps it at that weight (spec 2053, the verifier bake-off of 341
+# judged claims, 21 Nov 2026): Java straight at 0.6 found 86 of 102 dev bugs at 91% precision (traced at 0.999: 86 at 90%) and 32 of
+# 42 held out at 94% (35 at 85%). C# gained precision straight but lost 8 of its 31 held-out bugs, and Python's claims part under no
+# verifier tried, so both keep the trace.
+# `off = true` leaves the language out of the free review unless `git config rudnik-review.free <name>` names it (spec 2054, 21 Nov
+# 2026): Go's judged free claims found 46 of 52 bugs at 53% precision traced at 0.999 and 68% straight at 0.9; straight at 0.95 kept 37
+# at 70%. No verifier kept Go's real bugs at 70%, so its review is off; its analysers and rule questions are not.
+# `verifier."<model>"` holds a bar of the verifier it names, which `straight` or `bar` it is, in place of the row's own (spec 2061, 22
+# Nov 2026): a weight is a verifier's, so the row's bars, measured on qwen3-coder-next, hold for any model no entry names. A name is
+# read lower-cased, its last path part, no `:tag` and no -gguf/-fp8/-mlx/-awq/-gptq/-int4/-4bit suffix. Qwen3.8-27B's are its dev
+# bars from the model bench (seat M, 22 Nov 2026): asked STRAIGHT, the highest weight keeping 90% of each language's true claims of
+# the verifier bake-off's 341 dev claims; behind a Qwen3.6-27B finder it found 60 of 85 held-out and fresh bugs at 71% precision.
+# `profiled` is the least mean logit of `real` (true's logprob less false's) the pair's adapter profiles give a claim for it to be kept, in
+# the verifier's place, where the server lists them (spec 2108): V9i's keep bars, the highest losing no dev bug against Qwen3.8-27B's
+# weight (V9i, 24 Nov 2026), tested on fresh-3 to fresh-5 (V9j: Python 66.7% against 59.8%, Java 84.8% against 71.9%) and fresh-6
+# (V10-T2, 26 Nov 2026: Python 79.4% against 69.3%, 49 bugs of 60 against 47; Java 75.9% against 64.6%, 46 against 44). C#'s claims
+# gained nothing (V9j: 66.9% against 74.8%), so it has none.
+
+[python]
+globs = ["*.py"]
+bar = 0.9
+profiled = -2.75
+verifier."qwen3.8-27b" = { straight = 0.148 }
+
+[java]
+globs = ["*.java"]
+straight = 0.6
+profiled = -2.5
+verifier."qwen3.8-27b" = { straight = 0.245 }
+
+[csharp]
+globs = ["*.cs"]
+bar = 0.9
+verifier."qwen3.8-27b" = { straight = 0.165 }
+
+[go]
+globs = ["*.go"]
+bar = 0.999
+off = true
+
+[kotlin]
+globs = ["*.kt"]
+bar = 0.9
+
+[javascript]
+globs = ["*.js", "*.jsx", "*.mjs"]
+bar = 0.9
+
+[typescript]
+globs = ["*.ts", "*.tsx"]
+bar = 0.9
+
+[rust]
+globs = ["*.rs"]
+bar = 0.9
+
+[c]
+globs = ["*.c", "*.h"]
+bar = 0.9
+
+[shell]
+globs = ["*.sh"]
+bar = 0.9
+
+[gdscript]
+globs = ["*.gd"]
+bar = 0.9

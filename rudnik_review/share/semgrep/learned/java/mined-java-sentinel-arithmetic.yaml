@@ -1,0 +1,16 @@
+rules:
+  - id: java-sentinel-arithmetic
+    metadata: {"rule": "java-sentinel-arithmetic", "evidence": ["https://github.com/questdb/questdb/pull/5713#discussion_r2152124231"]}
+    languages:
+      - java
+    message: Sentinel toleranceInterval used in bound comparison without guarding for the unset case
+    severity: WARNING
+    patterns:
+      - pattern: $A >= $B - toleranceInterval
+      - pattern-not-inside: |
+          if (toleranceInterval == Numbers.LONG_NULL || ...) return;
+          ...
+      - pattern-not-inside: |
+          if (toleranceInterval != Numbers.LONG_NULL) { ... }
+      - pattern-not-inside: |
+          ... || $A >= $B - toleranceInterval

@@ -1,0 +1,17 @@
+rules:
+  - id: rust-cache-key-missing-input
+    metadata: {"rule": "rust-cache-key-missing-input", "evidence": ["https://github.com/storytold/photocraft/pull/15374#discussion_r4601093005"]}
+    languages:
+      - rust
+    message: Cache key omits an input that affects the cached value
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          fn $FUNC(..., $NAME: &str, ...) {
+            ...
+          }
+      - pattern: |
+          let $KEY = cache_key($BYTES, $FMT);
+          if let Some($IMG) = cache_get(&$KEY) {
+            ...
+          }

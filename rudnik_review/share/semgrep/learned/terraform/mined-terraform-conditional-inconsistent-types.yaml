@@ -1,0 +1,34 @@
+rules:
+  - id: terraform-conditional-inconsistent-types
+    metadata: {"rule": "terraform-conditional-inconsistent-types", "evidence": ["https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/523#discussion_r1082501976"]}
+    languages:
+      - terraform
+    message: >-
+      Conditional objects have inconsistent attribute sets. This object omits
+      an attribute (such as port) that sibling objects set, causing Terraform's
+      Inconsistent conditional result types error.
+    severity: ERROR
+    patterns:
+      - pattern-inside: |
+          [
+            ...,
+            {
+              ...
+              port = ...
+              ...
+            },
+            ...
+          ]
+      - pattern: |
+          {
+            direction = "out"
+            protocol = "icmp"
+            ...
+          }
+      - pattern-not: |
+          {
+            direction = "out"
+            protocol = "icmp"
+            port = ...
+            ...
+          }

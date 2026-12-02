@@ -1,0 +1,12 @@
+rules:
+  - id: unity-empty-error-handler
+    metadata: {"rule": "unity-empty-error-handler", "evidence": ["https://github.com/dotnet/maui/pull/24001#discussion_r1890310169", "https://github.com/dotnet/maui/pull/23873#discussion_r1694388300"]}
+    languages:
+      - csharp
+    message: An async platform call is given a null or empty error/completion handler instead of logging the failure.
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          $SCENE.RequestGeometryUpdate($PREFS, ($ERROR) => { })
+      - pattern: |
+          UIApplication.SharedApplication.ActivateSceneSession($REQ, errorHandler: null)

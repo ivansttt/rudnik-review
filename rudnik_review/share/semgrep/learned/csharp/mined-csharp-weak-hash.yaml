@@ -1,0 +1,10 @@
+rules:
+  - id: csharp-weak-hash
+    metadata: {"rule": "csharp-weak-hash", "evidence": ["https://github.com/dotnet/aspnetcore/pull/52232#discussion_r1400215362"]}
+    languages: [csharp]
+    message: Weak hash algorithm
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: SHA1
+          - pattern: MD5

@@ -1,0 +1,16 @@
+rules:
+- id: csharp-setter-ignores-value
+  languages:
+  - regex
+  severity: WARNING
+  message: This setter never reads `value`, so assigning the property has no effect on what it stores; the new value is dropped.
+  paths:
+    include:
+    - '*.cs'
+  patterns:
+  - pattern-either:
+    - pattern-regex: (?m)^[ \t]*(?:(?:private|protected|internal|public)\s+)?set\s*(?P<BODY>\{(?:[^{}]|(?&BODY))*\})
+    - pattern-regex: (?m)^(?![ \t]*(?://|/?\*|\*))[^"\n]*\bget\s*(?:;|=>[^;{}\n]*;|\{[^{}\n]*\})\s*(?:(?:private|protected|internal)\s+)?set\s*(?P<BODY>\{(?:[^{}]|(?&BODY))*\})
+  - metavariable-regex:
+      metavariable: $BODY
+      regex: (?s)^(?!.*\bvalue\b)(?!\{\s*\}$)(?!.*\bthrow\b)

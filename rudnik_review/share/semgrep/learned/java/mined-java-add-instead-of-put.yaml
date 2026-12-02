@@ -1,0 +1,12 @@
+rules:
+  - id: java-add-instead-of-put
+    metadata: {"rule": "java-add-instead-of-put", "evidence": ["https://github.com/questdb/questdb/pull/6292#discussion_r2572642823", "https://github.com/questdb/questdb/pull/6292#discussion_r2572643153"]}
+    languages:
+      - java
+    message: Computed batch count is accumulated with addLong; use putLong to overwrite and avoid double counting across invocations.
+    severity: WARNING
+    patterns:
+      - pattern: $MAPVALUE.addLong(valueIndex, $COUNT)
+      - metavariable-regex:
+          metavariable: $COUNT
+          regex: ^nonNullCount$

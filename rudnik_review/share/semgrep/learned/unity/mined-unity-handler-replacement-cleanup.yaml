@@ -1,0 +1,23 @@
+rules:
+  - id: unity-handler-replacement-cleanup
+    metadata: {"rule": "unity-handler-replacement-cleanup", "evidence": ["https://github.com/dotnet/maui/pull/36507#discussion_r3587003685"]}
+    languages:
+      - csharp
+    message: >-
+      Handler cleanup early-returns when `NewHandler` is non-null, so it only runs
+      when the handler is fully removed. Direct handler replacement also leaves the
+      old handler connected; guard on `OldHandler is null` instead so the old
+      handler's resources are cleaned up on replacement.
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if (args.NewHandler is not null)
+              {
+                  return;
+              }
+          - pattern: |
+              if (args.NewHandler != null)
+              {
+                  return;
+              }

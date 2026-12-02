@@ -1,0 +1,19 @@
+rules:
+  - id: unity-removes-unowned-resource
+    metadata: {"rule": "unity-removes-unowned-resource", "evidence": ["https://github.com/dotnet/maui/pull/35885#discussion_r3566617075", "https://github.com/dotnet/maui/pull/35885#discussion_r3889840480"]}
+    languages:
+      - csharp
+    message: >-
+      This null branch removes the shared resource key
+      "TopNavigationViewItemForegroundSelectedDisabled", which is owned and set by the sibling
+      UpdateTopNavigationViewItemTextSelectedColor method. Removing it here clobbers the value
+      that method just applied, reverting disabled selected tabs to the WinUI default.
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          internal static void UpdateTopNavigationViewItemDisabledColor(this MauiNavigationView $NAV, Paint? $PAINT)
+          {
+            ...
+          }
+      - pattern: |
+          $NAV.TopNavArea.Resources.Remove("TopNavigationViewItemForegroundSelectedDisabled")

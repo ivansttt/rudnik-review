@@ -17,7 +17,7 @@ look_for = "a workqueue or other deduplicating key is built from fields that cha
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/143644#discussion_r4484361833", "fix" = "6d17163bb6131644f5461d508ea8ce29391cc524"}]
 measured = {}
-semgrep_asks = 2
+semgrep_asks = 3
 proposed = "error"
 
 [[rule]]
@@ -28,22 +28,22 @@ look_for = "a function that only looks up or returns data also records an event,
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/143111#discussion_r4381141938", "fix" = "0553d08eb576f8f78c734f075c4007ed1b916713"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/143111#discussion_r4387852321", "fix" = "dced7a3fd83815443a522b32d12410d8200484b1"}, {"url" = "https://github.com/etcd-io/etcd/pull/20151#discussion_r2137820484", "fix" = "955f94cf652638584a9a93974b30238c6111fc96"}]
 measured = {}
-semgrep_asks = 2
+semgrep_asks = 3
 trigger = "Report|log|record|logger|Warn|Info|Event"
 question = "Does the function that only returns data also record or write a report or log as a side effect, so callers trigger it by using the function?"
 examples = ["@@ -226,9 +254,54 @@ func (r *report) sprintLatencies() string {\n \t\t\ts += fmt.Sprintf(\"  %v%% in %s.\\n\", pctls[i], r.sec2str(data[i]))\n \t\t}\n \t}\n+\tif r.generateJsonReport {", "@@ -254,54 +235,9 @@ func (r *report) sprintLatencies() string {\n \t\t\ts += fmt.Sprintf(\"  %v%% in %s.\\n\", pctls[i], r.sec2str(data[i]))\n \t\t}\n \t}\n \treturn s\n }\n \n func (r *report) histogram() string {\n \tbc := 10\n \tbuckets := make([]float64, bc+1)"]
 
 [[rule]]
 id = "go-test-error-identity"
-tier = "info"
+tier = "error"
 title = "Assert the specific error in tests, not just nil vs non-nil"
 look_for = "a test that expects an operation to fail checks only whether the returned error is nil or non-nil, so a different error still passes instead of being matched against the expected one."
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/142650#discussion_r4223747166", "fix" = "96dd9d3d3b1ff3746bd6126bc2c91aac766d8a06"}]
-measured = {}
+measured = {"hits" = 1437, "right" = 84, "counted" = 84, "precision" = 1.0, "repos" = ["containerd/containerd", "prometheus/prometheus"], "check_id" = "opt.analysers.semgrep-learned.go.go-test-error-identity", "tier" = "error", "semgrep" = {"hits" = 1437, "right" = 84, "counted" = 84, "precision" = 1.0, "repos" = ["containerd/containerd", "prometheus/prometheus"]}}
 semgrep = "semgrep/learned/go/mined-go-test-error-identity.yaml"
 semgrep_asks = 1
-proposed = "warning"
+form = "semgrep"
 
 [[rule]]
 id = "go-test-informer-cache-wait"
@@ -63,10 +63,12 @@ tier = "info"
 title = "Remove conditions that the control flow already guarantees false"
 look_for = "code tests a condition that the surrounding control flow already guarantees false, or handles a case that can never occur, leaving a branch that is dead on every execution."
 stack = "go"
-evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/142719#discussion_r4195051536", "fix" = "45f0bf0fa76b96553fe50a192d2a04b4e03134c9"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/142719#discussion_r4195210248", "fix" = "45f0bf0fa76b96553fe50a192d2a04b4e03134c9"}]
-measured = {}
-semgrep = "semgrep/learned/go/mined-go-dead-condition.yaml"
-semgrep_asks = 1
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/142719#discussion_r4195051536", "fix" = "45f0bf0fa76b96553fe50a192d2a04b4e03134c9"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/142719#discussion_r4195210248", "fix" = "45f0bf0fa76b96553fe50a192d2a04b4e03134c9"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/134730#discussion_r2490336298", "fix" = "a92b987b3dc355014652ecb82a1bd3c8f518dea9"}]
+measured = {"hits" = 13, "right" = 0, "repos" = [], "check_id" = "opt.analysers.semgrep-learned.go.go-dead-condition", "semgrep" = {"hits" = 13, "right" = 0, "repos" = []}}
+semgrep_asks = 2
+trigger = "if"
+question = "Does this hunk add a branch whose condition is already guaranteed impossible by an earlier return on the same path?"
+examples = ["@@ -561,29 +592,45 @@ func (ev *Evaluator) prepareCandidateAsync(c Candidate, pod *v1.Pod, pluginName\n \t\t\t// We do not return as this error is not critical.\n \t\t}\n \n+\t\tif len(victimPods) == 0 {", "@@ -592,13 +592,6 @@ func (ev *Evaluator) prepareCandidateAsync(c Candidate, pod *v1.Pod, pluginName\n \t\t\t// We do not return as this error is not critical.\n \t\t}\n \n \t\tif len(victimPods) > 1 {\n \t\t\t// We can evict all victims in parallel, but the last one.\n \t\t\t// We have to remove the pod from the preempting map before the last one is evicted"]
 proposed = "warning"
 
 [[rule]]
@@ -89,7 +91,8 @@ look_for = "code that reads a compressed or length-delimited stream stops at the
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/143406#discussion_r4395601634", "fix" = "fd0d4b000e8e26ce8c19eff7c90160e1f5cd7abe"}]
 measured = {}
-semgrep_asks = 2
+semgrep_asks = 3
+semgrep = "semgrep/learned/go/mined-go-trailing-input-accepted.yaml"
 proposed = "warning"
 
 [[rule]]
@@ -98,12 +101,12 @@ tier = "warning"
 title = "Remove unreferenced functions, variables, and no-op test setup"
 look_for = "code defines a function, package-level variable, or test save/restore that nothing reads or that has no effect on the code under test, so it is dead and should be removed"
 stack = "go"
-evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/141533#discussion_r3849834011", "fix" = "871bfbfd0891f640341a48aa2d97e15ee3c8ba36"}, {"url" = "https://github.com/cilium/cilium/pull/48436#discussion_r3922975898", "fix" = "4c4a9b214afb817bee7fc625c0ffec4501aec934"}, {"url" = "https://github.com/cilium/cilium/pull/49101#discussion_r4172881907", "fix" = "7fd541266294bf6c676a7afba0e6be68954573a3"}, {"url" = "https://github.com/etcd-io/etcd/pull/19195#discussion_r1935851066", "fix" = "3648220e22d98ac2c7614511158ce6b15a27a08a"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/137204#discussion_r3281920048", "fix" = "27e0fa95ff973b056e7eaf01fff18f95c918f74e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/137204#discussion_r3281928398", "fix" = "27e0fa95ff973b056e7eaf01fff18f95c918f74e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/137204#discussion_r3282012620", "fix" = "27e0fa95ff973b056e7eaf01fff18f95c918f74e"}]
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/141533#discussion_r3849834011", "fix" = "871bfbfd0891f640341a48aa2d97e15ee3c8ba36"}, {"url" = "https://github.com/cilium/cilium/pull/48436#discussion_r3922975898", "fix" = "4c4a9b214afb817bee7fc625c0ffec4501aec934"}, {"url" = "https://github.com/cilium/cilium/pull/49101#discussion_r4172881907", "fix" = "7fd541266294bf6c676a7afba0e6be68954573a3"}, {"url" = "https://github.com/etcd-io/etcd/pull/19195#discussion_r1935851066", "fix" = "3648220e22d98ac2c7614511158ce6b15a27a08a"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/137204#discussion_r3281920048", "fix" = "27e0fa95ff973b056e7eaf01fff18f95c918f74e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/137204#discussion_r3281928398", "fix" = "27e0fa95ff973b056e7eaf01fff18f95c918f74e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/137204#discussion_r3282012620", "fix" = "27e0fa95ff973b056e7eaf01fff18f95c918f74e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/135231#discussion_r2517626097", "fix" = "95c758ddd65c3be80da310677d1bd23001338a22"}, {"url" = "https://github.com/cilium/cilium/pull/50048#discussion_r4644585648", "fix" = "ad80221996130900a2da49f54df8cafa57e0bf22"}]
 measured = {}
-semgrep_asks = 2
-trigger = "func|var"
-question = "Does this hunk add a function, method, or variable that nothing else in the change calls or reads?"
-examples = ["@@ -0,0 +1,200 @@\n+/*\n+Copyright The Kubernetes Authors.\n+\n+Licensed under the Apache License, Version 2.0 (the \"License\");\n+you may not use this file except in compliance with the License.\n+You may obtain a copy of the License at\n+\n+    http://www.apache.org/licenses/LICENSE-2.0\n+\n+Unless required by applicable law or agreed to in writing, software\n+distributed under the License is distributed on an \"AS IS\" BASIS,\n+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n+See the License for the specific language governing permissions and\n+limitations under the License.\n+*/\n+\n+package authorizer\n+\n+import (\n+\t\"errors\"\n+\t\"fmt\"\n+\t\"strings\"\n+\n+\tutilerrors \"k8s.io/apimachinery/pkg/util/errors\"\n+)\n+\n+// ErrorConditionEvaluationNotSupported is returned by authorizer implementations\n+// that do not support condition evaluation.\n+var ErrorConditionEvaluationNotSupported = errors.New(\"condition evaluation not supported\")\n+\n+// ConditionsAwareDecision models an authorization decision that is conditions-aware.\n+// It is an enum type of the following five variants:\n+// - Allow: unconditional Allow.\n+// - Deny: unconditional Deny.\n+// - NoOpinion: unconditional NoOpinion.\n+// - Conditional: conditional on some previously-unseen data.\n+// - Union: an ordered list of sub-decisions, which forms a tree of decisions.\n+//\n+// The zero value (ConditionsAwareDecision{}) is equivalent to ConditionsAwareDecisionDeny().\n+// A ConditionsAwareDecision is passed by value.\n+type ConditionsAwareDecision struct {\n+\tunconditionalDecision Decision\n+\n+\treason string\n+\terr    error\n+}\n+\n+// ConditionsAwareDecisionDeny constructs a Deny decision with the given reason and error.\n+func ConditionsAwareDecisionDeny(reason string, err error) ConditionsAwareDecision {\n+\treturn ConditionsAwareDecision{\n+\t\t// DecisionDeny == int(0) == zero value\n+\t\t// => ConditionsAwareDecision{} == ConditionsAwareDecisionDeny()\n+\t\tunconditionalDecision: DecisionDeny,\n+\t\treason:                reason,\n+\t\terr:                   err,\n+\t}\n+}\n+\n+// ConditionsAwareDecisionAllow constructs an Allow decision with the given reason and error.\n+func ConditionsAwareDecisionAllow(reason string, err error) ConditionsAwareDecision {\n+\treturn ConditionsAwareDecision{\n+\t\tunconditionalDecision: DecisionAllow,\n+\t\treason:                reason,\n+\t\terr:                   err,\n+\t}\n+}\n+\n+// ConditionsAwareDecisionNoOpinion constructs a NoOpinion decision with the given reason and error.\n+func ConditionsAwareDecisionNoOpinion(reason string, err error) ConditionsAwareDecision {\n+\treturn ConditionsAwareDecision{\n+\t\tunconditionalDecision: DecisionNoOpinion,\n+\t\treason:                reason,\n+\t\terr:                   err,\n+\t}\n+}\n+\n+// ConditionsAwareDecisionFromParts is meant to be used by conditions-unaware Authorizer implementations\n+// in order to implement Authorizer.ConditionsAwareAuthorize as:\n+// \"return authorizer.ConditionsAwareDecisionFromParts(self.Authorize(ctx, a))\"\n+func ConditionsAwareDecisionFromParts(unconditional Decision, reason string, err error) ConditionsAwareDecision {\n+\tswitch unconditional {\n+\tcase DecisionAllow:\n+\t\treturn ConditionsAwareDecisionAllow(reason, err)\n+\tcase DecisionNoOpinion:\n+\t\treturn ConditionsAwareDecisionNoOpinion(reason, err)\n+\tcase DecisionDeny:\n+\t\treturn ConditionsAwareDecisionDeny(reason, err)\n+\tdefault:\n+\t\treturn ConditionsAwareDecisionDeny(reason, utilerrors.NewAggregate(\n+\t\t\t[]error{\n+\t\t\t\terr,\n+\t\t\t\tfmt.Errorf(\"unknown unconditional decision type: %d\", unconditional),\n+\t\t\t},\n+\t\t))\n+\t}\n+}\n+\n+// INVARIANT: Exactly one of Is* must return true at all times.\n+\n+// IsAllowed returns true if the decision is an unconditional Allow.\n+func (d ConditionsAwareDecision) IsAllowed() bool {\n+\treturn d.unconditionalDecision == DecisionAllow\n+}\n+\n+// IsNoOpinion returns true if the decision is an unconditional NoOpinion.\n+func (d ConditionsAwareDecision) IsNoOpinion() bool {\n+\treturn d.unconditionalDecision == DecisionNoOpinion\n+}\n+\n+// IsDenied returns true if the decision is an unconditional Deny.\n+func (d ConditionsAwareDecision) IsDenied() bool {\n+\treturn d.unconditionalDecision == DecisionDeny // == 0 == zero value\n+}\n+\n+// IsUnconditional is true if d is Allowed, Denied or NoOpinion.\n+func (d ConditionsAwareDecision) IsUnconditional() bool {\n+\treturn d.IsAllowed() || d.IsDenied() || d.IsNoOpinion()\n+}\n+", "@@ -107,54 +105,14 @@ func (d ConditionsAwareDecision) IsNoOpinion() bool {\n \treturn d.unconditionalDecision == DecisionNoOpinion\n }\n \n+// IsDeny returns true if the decision is an unconditional Deny.\n+func (d ConditionsAwareDecision) IsDeny() bool {\n \treturn d.unconditionalDecision == DecisionDeny // == 0 == zero value\n }\n \n+// IsUnconditional is true if d is Allow, Deny or NoOpinion.\n func (d ConditionsAwareDecision) IsUnconditional() bool {\n+\treturn d.IsAllow() || d.IsDeny() || d.IsNoOpinion()\n }\n \n // Reason returns the reason associated with the decision."]
+semgrep_asks = 3
+trigger = ""
+question = "Is the type, function, or field added in this hunk referenced nowhere else in the package, making it dead code?"
+examples = ["", "@@ -53,14 +53,6 @@ type RouteStatusInputs struct {\n \tReferenceGrants []gatewayv1.ReferenceGrant\n }\n \n func NewRouteStatusManager(client client.Client, logger *slog.Logger, controllerName string, cfg helpers.ResourceConfig, backendValidator routechecks.BackendValidator) *RouteStatusManager {\n \treturn &RouteStatusManager{\n \t\tclient:           client,"]
 
 [[rule]]
 id = "go-integer-overflow"
@@ -112,7 +115,7 @@ title = "Guard integer multiplication against overflow"
 look_for = "an integer product can exceed the type's range and wrap, and no overflow guard is computed before the multiply"
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/142334#discussion_r4086202729", "fix" = "cfb0bc1897b001df3281bbe16e2f0cb82be63744"}]
-measured = {}
+measured = {"hits" = 19, "right" = 1, "repos" = ["prometheus/prometheus"], "check_id" = "opt.analysers.semgrep-learned.go.go-integer-overflow", "semgrep" = {"hits" = 19, "right" = 1, "repos" = ["prometheus/prometheus"]}}
 semgrep = "semgrep/learned/go/mined-go-integer-overflow.yaml"
 semgrep_asks = 1
 proposed = "warning"
@@ -124,7 +127,7 @@ title = "Don't assert allocation counts in unit tests"
 look_for = "a unit test asserts a threshold on testing.AllocsPerRun or a similar allocation count, which moves with the compiler and Go version and turns a future allocation improvement into a failure"
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/142224#discussion_r4049900830", "fix" = "60ca05f8cbe73c3695f6ab0bd5b640b4926e69ff"}]
-measured = {}
+measured = {"hits" = 2, "right" = 0, "repos" = [], "check_id" = "opt.analysers.semgrep-learned.go.go-test-allocation-count", "semgrep" = {"hits" = 2, "right" = 0, "repos" = []}}
 semgrep_asks = 2
 semgrep = "semgrep/learned/go/mined-go-test-allocation-count.yaml"
 proposed = "warning"
@@ -152,7 +155,8 @@ measured = {}
 trigger = ""
 question = "Does the added code add or accumulate int64 values without a saturation or overflow guard, so the sum can overflow and wrap?"
 examples = ["", "@@ -503,6 +503,7 @@ func (r *resourceAllocationScorer) deviceMatchesClass(ctx context.Context, devic\n \treturn true, nil\n }\n \n+// TODO(#141166): use framework.SaturatingAdd for pod and node placement sums\n func (r *resourceAllocationScorer) scorePlacement(\n \tctx context.Context,\n \tpodGroupInfo fwk.PodGroupInfo,"]
-semgrep_asks = 2
+semgrep_asks = 3
+semgrep_broad = 4
 proposed = "warning"
 
 [[rule]]
@@ -166,7 +170,7 @@ measured = {}
 trigger = ""
 question = "Does the decode or conversion function validate the input and return only a single error, conflating decode and validation outcomes?"
 examples = ["@@ -54,7 +60,19 @@ var (\n // is recommended because it can be decoded with less conversions and source\n // code does not need to be updated when new API versions get added or (at\n // some point) removed.\n-func DecodeMetadataFromStream(decoder *json.Decoder, dest runtime.Object) error {\n+//\n+// By default, the input data gets validated befored converting it to the", "@@ -61,14 +61,13 @@ var (\n // code does not need to be updated when new API versions get added or (at\n // some point) removed.\n //\n+// By default, the input data does not get validated before converting it to the\n+// desired type. Validation can be enabled with [DecodeMetadataWithValidationResult]\n+// which will store a validation error separately, if there is any.\n // Callers which want to know what was decoded can request to get\n+// the GVK stored via [DecodeMetadataStoreGVKResult].\n func DecodeMetadataFromStream(decoder *json.Decoder, dest runtime.Object, opts ...DecodeMetadataOption) error {\n+\tvar options decodeMetadataOptions\n \tfor _, opt := range opts {\n \t\topt(&options)\n \t}"]
-semgrep_asks = 2
+semgrep_asks = 3
 proposed = "warning"
 
 [[rule]]
@@ -175,13 +179,12 @@ tier = "info"
 title = "Recompute values from the new desired state, not a stale copy"
 look_for = "a reported value is recomputed as the max of a stale status or allocated copy and the new desired value, so a reduction to a smaller value is silently ignored"
 stack = "go"
-evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/140809#discussion_r4541284715", "fix" = "cd986e76e6a918e0d3b59c071180aa02ba03d26f"}]
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/140809#discussion_r4541284715", "fix" = "cd986e76e6a918e0d3b59c071180aa02ba03d26f"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/140809#discussion_r4541296879", "fix" = "cd986e76e6a918e0d3b59c071180aa02ba03d26f"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/140809#discussion_r4541301277", "fix" = "cd986e76e6a918e0d3b59c071180aa02ba03d26f"}]
 measured = {}
-trigger = "UseStatusResources|AllocatedResources|Status"
-question = "Does the change derive the value from a stale status or allocated copy instead of the new desired value, so shrinking it never takes effect?"
-examples = ["@@ -2313,19 +2329,23 @@ func (kl *Kubelet) convertToAPIPodLevelResourcesStatus(logger klog.Logger, alloc\n \t\t\t\tresources.Requests[v1.ResourceCPU] = cpuRequest.DeepCopy()\n \t\t\t}\n \t\t}\n-\t} else {\n-\t\tpreserveOldResourcesValue(v1.ResourceCPU, oldPodStatus.Resources.Requests, resources.Requests)\n+\t} else if !preserveOldStatusValue(v1.ResourceCPU, oldPodStatus.Resources.Requests, resources.Requests) {\n+\t\taddOverheadToFallbackValue(v1.ResourceCPU, resources.Requests, false)\n \t}\n \n-\tif _, found := resources.Requests[v1.ResourceMemory]; !found {\n-\t\topts := resourcehelper.PodResourcesOptions{\n-\t\t\tSkipPodLevelResources:                    !utilfeature.DefaultFeatureGate.Enabled(features.PodLevelResources),\n-\t\t\tUseDRANodeAllocatableResourceClaimStatus: utilfeature.DefaultFeatureGate.Enabled(features.DRANodeAllocatableResources),\n-\t\t}\n-\t\taggregatedResources := resourcehelper.PodRequests(allocatedPod, opts)\n-\t\tif val, ok := aggregatedResources[v1.ResourceMemory]; ok {\n-\t\t\tresources.Requests[v1.ResourceMemory] = val\n-\t\t}\n+\t// Memory requests are not read from cgroups because cgroups do not track or enforce memory requests.\n+\t// Always aggregate/derive memory requests from pod spec and overhead.\n+\topts := resourcehelper.PodResourcesOptions{\n+\t\tSkipPodLevelResources:                          !utilfeature.DefaultFeatureGate.Enabled(features.PodLevelResources),\n+\t\tUseStatusResources:                             true,", "@@ -2329,23 +2301,8 @@ func (kl *Kubelet) convertToAPIPodLevelResourcesStatus(logger klog.Logger, alloc\n \t\t\t\tresources.Requests[v1.ResourceCPU] = cpuRequest.DeepCopy()\n \t\t\t}\n \t\t}\n \t} else {\n+\t\tpreserveOldResourcesValue(v1.ResourceCPU, oldPodStatus.Resources.Requests, resources.Requests)\n \t}\n \n \tif cpuLimit != nil {"]
-semgrep = "semgrep/learned/go/mined-go-stale-value-blocks-shrink.yaml"
-semgrep_asks = 1
+trigger = "Status|Resources"
+question = "Does the code preserve or recompute a value from a stale status or allocated copy rather than using the new desired state, so that a reduction to a smaller value is ignored?"
+examples = ["@@ -2266,10 +2266,26 @@ func (kl *Kubelet) convertToAPIPodLevelResourcesStatus(logger klog.Logger, alloc\n \tcpuRequest := cm.CPURequestsFromConfig(cpuConfig)\n \tcpuLimit := cm.CPULimitsFromConfig(cpuConfig)\n \n-\tpreserveOldResourcesValue := func(rName v1.ResourceName, oldStatusResource, resource v1.ResourceList) {\n+\t// preserveOldStatusValue preserves old pod status resources if already present.\n+\tpreserveOldStatusValue := func(rName v1.ResourceName, oldStatusResource, resource v1.ResourceList) bool {\n \t\tif allocatedPod.Status.Phase == v1.PodRunning && oldPodStatus.Phase == v1.PodRunning && oldPodStatus.Resources != nil {\n \t\t\tif r, exists := oldStatusResource[rName]; exists {\n \t\t\t\tresource[rName] = r.DeepCopy()\n+\t\t\t\treturn true\n+\t\t\t}\n+\t\t}\n+\t\treturn false\n+\t}\n+\n+\t// addOverheadToFallbackValue adds pod overhead when falling back to spec resources.\n+\taddOverheadToFallbackValue := func(rName v1.ResourceName, resource v1.ResourceList, isLimit bool) {\n+\t\tif val, found := resource[rName]; found && allocatedPod.Spec.Overhead != nil {\n+\t\t\tif overhead, ok := allocatedPod.Spec.Overhead[rName]; ok {\n+\t\t\t\t// Add overhead for requests, but for limits only add if a non-zero limit is set.\n+\t\t\t\tif !isLimit || !val.IsZero() {\n+\t\t\t\t\tval.Add(overhead)\n+\t\t\t\t\tresource[rName] = val\n+\t\t\t\t}", "@@ -2266,48 +2266,20 @@ func (kl *Kubelet) convertToAPIPodLevelResourcesStatus(logger klog.Logger, alloc\n \tcpuRequest := cm.CPURequestsFromConfig(cpuConfig)\n \tcpuLimit := cm.CPULimitsFromConfig(cpuConfig)\n \n+\tpreserveOldResourcesValue := func(rName v1.ResourceName, oldStatusResource, resource v1.ResourceList) {\n \t\tif allocatedPod.Status.Phase == v1.PodRunning && oldPodStatus.Phase == v1.PodRunning && oldPodStatus.Resources != nil {\n \t\t\tif r, exists := oldStatusResource[rName]; exists {\n \t\t\t\tresource[rName] = r.DeepCopy()\n \t\t\t}\n \t\t}\n \t}\n \n+\tresources := getEffectiveAllocatedResources(allocatedPod)\n \n \tif oldPodStatus.Resources == nil {\n \t\toldPodStatus.Resources = &v1.ResourceRequirements{}\n \t}\n \n \tif cpuRequest != nil {\n \t\t// If both the allocated and actual values are at or below MinShares,\n \t\t// preserve the allocated value in the API to avoid confusion and simplify"]
+semgrep_asks = 2
 proposed = "warning"
 
 [[rule]]
@@ -195,7 +198,8 @@ measured = {}
 trigger = "Must|Register|panic|Fatal"
 question = "Does this hunk call a Must helper such as prometheus.MustRegister on an operation whose error is recoverable, so a duplicate registration panics instead of being handled?"
 examples = ["@@ -58,3 +65,46 @@ func init() {\n \tprometheus.MustRegister(streamFailures)\n \tprometheus.MustRegister(clientRequests)\n }\n+\n+func splitMethodName(fullMethodName string) (string, string) {\n+\tfullMethodName = strings.TrimPrefix(fullMethodName, \"/\") // remove leading slash\n+\tif i := strings.Index(fullMethodName, \"/\"); i >= 0 {\n+\t\treturn fullMethodName[:i], fullMethodName[i+1:]\n+\t}\n+\treturn \"unknown\", \"unknown\"\n+}\n+\n+// constructExtensiveMetricsInterceptors constructs unary and stream interceptors to record histogram metrics for gRPC requests\n+func constructExtensiveMetricsInterceptors() (grpc.UnaryServerInterceptor, grpc.StreamServerInterceptor) {\n+\t// Define a new histogram metric using default buckets\n+\tserverHandledHistogram := prometheus.NewHistogramVec(\n+\t\tprometheus.HistogramOpts{\n+\t\t\tName:    \"grpc_server_handling_seconds\",\n+\t\t\tHelp:    \"Histogram of response latency (seconds) of gRPC that had been application-level handled by the server.\",\n+\t\t\tBuckets: prometheus.DefBuckets,\n+\t\t},\n+\t\t[]string{\"grpc_type\", \"grpc_service\", \"grpc_method\"},\n+\t)\n+\tprometheus.MustRegister(serverHandledHistogram)", "@@ -65,46 +60,3 @@ func init() {\n \tprometheus.MustRegister(streamFailures)\n \tprometheus.MustRegister(clientRequests)\n }"]
-semgrep_asks = 1
+semgrep_asks = 2
+semgrep = "semgrep/learned/go/mined-go-panic-on-error.yaml"
 
 [[rule]]
 id = "go-test-sleep-flaky"
@@ -204,7 +208,7 @@ title = "Poll for async completion in tests instead of a fixed time.Sleep"
 look_for = "a test waits a fixed time.Sleep for an asynchronous operation or metric to update instead of polling until the condition holds with a timeout"
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/140286#discussion_r3622629506", "fix" = "b1a2d4d9234e5faa85a13f04d260a94fe7e7eb61"}]
-measured = {}
+measured = {"hits" = 23, "right" = 2, "repos" = ["containerd/containerd", "prometheus/prometheus"], "check_id" = "opt.analysers.semgrep-learned.go.go-test-sleep-flaky", "semgrep" = {"hits" = 23, "right" = 2, "repos" = ["containerd/containerd", "prometheus/prometheus"]}}
 trigger = "Sleep|Eventually"
 question = "Does this test use a fixed time.Sleep to wait for an asynchronous result instead of polling until the condition holds?"
 examples = ["@@ -441,3 +457,193 @@ func TestStatusOverlay(t *testing.T) {\n \t\tassert.Equal(t, v1.PodRunning, podOut.Status.Phase)\n \t})\n }\n+\n+func TestInterceptorsAndMetrics(t *testing.T) {\n+\tfeaturegatetesting.SetFeatureGateDuringTest(t, utilfeature.DefaultFeatureGate, features.PodsAPI, true)\n+\tmetrics.Register()\n+\n+\t// Reset metrics before test\n+\tmetrics.PodRequestsTotal.Reset()\n+\tmetrics.PodErrorsGet.Reset()\n+\tmetrics.PodErrorsList.Reset()\n+\tmetrics.PodErrorsWatch.Reset()\n+\tmetrics.PodRequestsList.Reset()\n+\tmetrics.PodRequestsGet.Reset()\n+\tmetrics.PodRequestsWatch.Reset()\n+\n+\t_, tCtx := ktesting.NewTestContext(t)\n+\tbroadcaster := podsapi.NewBroadcaster(tCtx)\n+\tmockManager := new(kubepodtest.MockManager)\n+\tmockStatus := new(statustest.MockPodStatusProvider)\n+\tfakeSources := &FakeSourcesReady{ready: true}\n+\tserver := podsapi.NewPodsServer(broadcaster, mockManager, mockStatus, fakeSources)\n+\n+\t// Set up mock expectations\n+\tpod1 := &v1.Pod{ObjectMeta: metav1.ObjectMeta{UID: \"pod1-uid\", Name: \"pod1\", Namespace: \"ns1\"}}\n+\tmockManager.On(\"GetPods\").Return([]*v1.Pod{pod1})\n+\tmockManager.On(\"GetPodByUID\", types.UID(\"pod1-uid\")).Return(pod1, true)\n+\tmockManager.On(\"GetPodByUID\", types.UID(\"non-existent\")).Return((*v1.Pod)(nil), false)\n+\tmockStatus.On(\"GetPodStatus\", mock.Anything).Return(v1.PodStatus{}, false)\n+\n+\t// Start gRPC server with interceptors\n+\tlis, err := net.Listen(\"tcp\", \"127.0.0.1:0\")\n+\trequire.NoError(t, err)\n+\tdefer func() { _ = lis.Close() }()\n+\n+\ts := grpc.NewServer(\n+\t\tgrpc.ChainUnaryInterceptor(\n+\t\t\tapisgrpc.LimiterUnaryServerInterceptor(rate.NewLimiter(rate.Limit(100), 100)),\n+\t\t\tpodsapi.MetricsUnaryServerInterceptor,\n+\t\t),\n+\t\tgrpc.StreamInterceptor(podsapi.MetricsStreamServerInterceptor),\n+\t)\n+\tpodsv1alpha1.RegisterPodsServer(s, server)\n+\tgo func() {\n+\t\t_ = s.Serve(lis)\n+\t}()\n+\tdefer s.GracefulStop()\n+\n+\t// Connect client\n+\tconn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))\n+\trequire.NoError(t, err)\n+\tdefer func() { _ = conn.Close() }()\n+\tclient := podsv1alpha1.NewPodsClient(conn)\n+\n+\t// 1. Call ListPods (Success)\n+\t_, err = client.ListPods(tCtx, &podsv1alpha1.ListPodsRequest{})\n+\trequire.NoError(t, err)\n+\n+\t// 1b. Call ListPods (Failure -> Error)\n+\tfakeSources.ready = false\n+\t_, err = client.ListPods(tCtx, &podsv1alpha1.ListPodsRequest{})\n+\trequire.Error(t, err)\n+\tst, ok := status.FromError(err)\n+\trequire.True(t, ok)\n+\tassert.Equal(t, codes.FailedPrecondition, st.Code())\n+\t// Restore ready state\n+\tfakeSources.ready = true\n+\n+\t// 2. Call GetPod (Success)\n+\t_, err = client.GetPod(tCtx, &podsv1alpha1.GetPodRequest{PodUID: \"pod1-uid\"})\n+\trequire.NoError(t, err)\n+\n+\t// 3. Call GetPod (Failure -> Error)\n+\t_, err = client.GetPod(tCtx, &podsv1alpha1.GetPodRequest{PodUID: \"non-existent\"})\n+\trequire.Error(t, err)\n+\n+\t// 4. Call WatchPods\n+\twatchCtx, watchCancel := context.WithCancel(tCtx)\n+\twatchClient, err := client.WatchPods(watchCtx, &podsv1alpha1.WatchPodsRequest{})\n+\trequire.NoError(t, err)\n+\t// Receive first event (ADDED)\n+\t_, err = watchClient.Recv()\n+\trequire.NoError(t, err)\n+\t// Receive second event (INITIAL_SYNC_COMPLETE)\n+\t_, err = watchClient.Recv()\n+\trequire.NoError(t, err)\n+\n+\t// Cancel the watch context to trigger a WatchPods error (context.Canceled)\n+\twatchCancel()\n+\t// Wait for the stream to close\n+\t_, err = watchClient.Recv()\n+\trequire.Error(t, err)\n+\n+\t// Wait a moment for the server-side interceptor to finish executing and record the metric\n+\ttime.Sleep(50 * time.Millisecond)", "@@ -548,34 +545,33 @@ func TestInterceptorsAndMetrics(t *testing.T) {\n \t_, err = watchClient.Recv()\n \trequire.Error(t, err)\n \n+\t// Verify metrics broken down by status_code\n+\tassertCounterEventually(t, metrics.PodRequestsTotal, []string{\"v1alpha1\", \"OK\"}, 2)\n+\tassertCounterEventually(t, metrics.PodRequestsTotal, []string{\"v1alpha1\", \"FailedPrecondition\"}, 1)\n+\tassertCounterEventually(t, metrics.PodRequestsTotal, []string{\"v1alpha1\", \"NotFound\"}, 1)\n+\tassertCounterEventually(t, metrics.PodRequestsTotal, []string{\"v1alpha1\", \"Canceled\"}, 1)\n \n+\tassertCounterEventually(t, metrics.PodRequestsList, []string{\"v1alpha1\", \"OK\"}, 1)\n+\tassertCounterEventually(t, metrics.PodRequestsList, []string{\"v1alpha1\", \"FailedPrecondition\"}, 1)\n \n+\tassertCounterEventually(t, metrics.PodRequestsGet, []string{\"v1alpha1\", \"OK\"}, 1)\n+\tassertCounterEventually(t, metrics.PodRequestsGet, []string{\"v1alpha1\", \"NotFound\"}, 1)\n+\n+\tassertCounterEventually(t, metrics.PodRequestsWatch, []string{\"v1alpha1\", \"Canceled\"}, 1)\n }\n \n+func assertCounterEventually(t *testing.T, vec *compmetrics.CounterVec, labelVals []string, expected float64) {\n+\trequire.Eventually(t, func() bool {\n+\t\tmetric, err := vec.GetMetricWithLabelValues(labelVals...)\n+\t\tif err != nil {\n+\t\t\treturn false\n+\t\t}\n+\t\tval, err := testutil.GetCounterMetricValue(metric)\n+\t\tif err != nil {\n+\t\t\treturn false\n+\t\t}\n+\t\treturn val == expected\n+\t}, 2*time.Second, 10*time.Millisecond, \"Metric %v with labels %v expected %f\", vec, labelVals, expected)\n }\n \n func TestInitializationCheck(t *testing.T) {"]
@@ -222,7 +226,7 @@ measured = {}
 trigger = "Spec|Has|nil"
 question = "Does this change replace a nil check on a returned value with a request/spec flag, assuming the value is always populated?"
 examples = ["@@ -54,14 +53,12 @@ func cadvisorInfoToCPUandMemoryStats(info *cadvisorapiv2.ContainerInfo) (*statsa\n \t\tif cstat.CpuInst != nil {\n \t\t\tcpuStats.UsageNanoCores = &cstat.CpuInst.Usage.Total\n \t\t}\n-\t\tif cstat.Cpu != nil {\n-\t\t\tcpuStats.UsageCoreNanoSeconds = &cstat.Cpu.Usage.Total\n-\t\t\tif utilfeature.DefaultFeatureGate.Enabled(features.KubeletPSI) {\n-\t\t\t\tcpuStats.PSI = cadvisorPSIToStatsPSI(&cstat.Cpu.PSI)\n-\t\t\t}\n+\t\tcpuStats.UsageCoreNanoSeconds = &cstat.Cpu.Usage.Total\n+\t\tif utilfeature.DefaultFeatureGate.Enabled(features.KubeletPSI) {\n+\t\t\tcpuStats.PSI = cadvisorPSIToStatsPSI(&cstat.Cpu.PSI)\n \t\t}\n \t}\n-\tif info.Spec.HasMemory && cstat.Memory != nil {\n+\tif info.Spec.HasMemory {", "@@ -53,12 +53,14 @@ func cadvisorInfoToCPUandMemoryStats(info *cadvisorapi.ContainerInfo) (*statsapi\n \t\tif cstat.CpuInst != nil {\n \t\t\tcpuStats.UsageNanoCores = &cstat.CpuInst.Usage.Total\n \t\t}\n+\t\tif cstat.Cpu != nil {\n+\t\t\tcpuStats.UsageCoreNanoSeconds = &cstat.Cpu.Usage.Total\n+\t\t\tif utilfeature.DefaultFeatureGate.Enabled(features.KubeletPSI) {\n+\t\t\t\tcpuStats.PSI = cadvisorPSIToStatsPSI(&cstat.Cpu.PSI)\n+\t\t\t}\n \t\t}\n \t}\n+\tif info.Spec.HasMemory && cstat.Memory != nil {\n \t\tpageFaults := cstat.Memory.ContainerData.Pgfault\n \t\tmajorPageFaults := cstat.Memory.ContainerData.Pgmajfault\n \t\tmemoryStats = &statsapi.MemoryStats{"]
-semgrep_asks = 1
+semgrep_asks = 2
 proposed = "warning"
 
 [[rule]]
@@ -246,7 +250,7 @@ title = "Check reflect Kind before calling Elem or Field"
 look_for = "reflection code calls Value.Elem() or otherwise dereferences to a Field without first checking the value's Kind, so a non-pointer or non-struct value panics"
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/139561#discussion_r4088139972", "fix" = "fdffd65e474f05563f8551a3ff63de44ad83524b"}]
-measured = {}
+measured = {"hits" = 1, "right" = 0, "repos" = [], "check_id" = "opt.analysers.semgrep-learned.go.go-reflect-elem-panic", "semgrep" = {"hits" = 1, "right" = 0, "repos" = []}}
 trigger = "reflect|Elem|Kind"
 question = "Does this reflection code call Elem() on a reflect.Value without guarding its Kind first, so a non-pointer value would panic?"
 examples = ["@@ -0,0 +1,131 @@\n+/*\n+Copyright The Kubernetes Authors.\n+\n+Licensed under the Apache License, Version 2.0 (the \"License\");\n+you may not use this file except in compliance with the License.\n+You may obtain a copy of the License at\n+\n+    http://www.apache.org/licenses/LICENSE-2.0\n+\n+Unless required by applicable law or agreed to in writing, software\n+distributed under the License is distributed on an \"AS IS\" BASIS,\n+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n+See the License for the specific language governing permissions and\n+limitations under the License.\n+*/\n+\n+package handlers\n+\n+import (\n+\t\"maps\"\n+\t\"reflect\"\n+\n+\t\"k8s.io/apimachinery/pkg/api/meta\"\n+\tmetav1 \"k8s.io/apimachinery/pkg/apis/meta/v1\"\n+\t\"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured\"\n+\t\"k8s.io/apimachinery/pkg/runtime\"\n+)\n+\n+// dropManagedFields returns obj with metadata.managedFields cleared. Lists are\n+// cleared in place, since list objects are never cached and own the items they\n+// hold by value. Anything else is copied only along the path to managedFields\n+// and shares the rest with obj, so the result must not be mutated otherwise.\n+func dropManagedFields(obj runtime.Object) runtime.Object {\n+\tswitch t := obj.(type) {\n+\tcase *unstructured.Unstructured:\n+\t\treturn &unstructured.Unstructured{Object: contentWithoutManagedFields(t.Object)}\n+\tcase *unstructured.UnstructuredList:\n+\t\tfor i := range t.Items {\n+\t\t\tt.Items[i].Object = contentWithoutManagedFields(t.Items[i].Object)\n+\t\t}\n+\t\treturn t\n+\t}\n+\tif meta.IsListType(obj) {\n+\t\treturn listWithoutManagedFields(obj)\n+\t}\n+\treturn itemCopyWithoutManagedFields(obj)\n+}\n+\n+// contentWithoutManagedFields copies only the top-level and metadata maps.\n+// Unstructured.SetManagedFields would delete the key from the shared map.\n+func contentWithoutManagedFields(content map[string]interface{}) map[string]interface{} {\n+\tmetadata, ok := content[\"metadata\"].(map[string]interface{})\n+\tif !ok {\n+\t\treturn content\n+\t}\n+\tif _, ok := metadata[\"managedFields\"]; !ok {\n+\t\treturn content\n+\t}\n+\tnewMetadata := maps.Clone(metadata)\n+\tdelete(newMetadata, \"managedFields\")\n+\tnewContent := maps.Clone(content)\n+\tnewContent[\"metadata\"] = newMetadata\n+\treturn newContent\n+}\n+\n+func itemCopyWithoutManagedFields(obj runtime.Object) runtime.Object {\n+\tacc, err := meta.Accessor(obj)\n+\tif err != nil || len(acc.GetManagedFields()) == 0 {\n+\t\treturn obj\n+\t}\n+\tv := reflect.ValueOf(obj)\n+\tif v.Kind() != reflect.Pointer || !hasValueObjectMeta(v.Type().Elem()) {\n+\t\treturn deepCopyWithoutManagedFields(obj)\n+\t}\n+\tcp := reflect.New(v.Type().Elem())\n+\tcp.Elem().Set(v.Elem())\n+\tout := cp.Interface().(runtime.Object)\n+\tif acc, err = meta.Accessor(out); err == nil {\n+\t\tacc.SetManagedFields(nil)\n+\t}\n+\treturn out\n+}\n+\n+func listWithoutManagedFields(list runtime.Object) runtime.Object {\n+\titems := reflect.ValueOf(list).Elem().FieldByName(\"Items\")", "@@ -82,7 +85,11 @@ func itemCopyWithoutManagedFields(obj runtime.Object) runtime.Object {\n }\n \n func listWithoutManagedFields(list runtime.Object) runtime.Object {\n+\tv := reflect.ValueOf(list)\n+\tif v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {\n+\t\treturn deepCopyWithoutManagedFields(list)\n+\t}\n+\titems := v.Elem().FieldByName(\"Items\")\n \t// Items reached through pointers may be shared; they take the fallback.\n \tif items.Kind() != reflect.Slice || !hasValueObjectMeta(items.Type().Elem()) {\n \t\treturn deepCopyWithoutManagedFields(list)"]
@@ -278,7 +282,7 @@ measured = {}
 trigger = "Inc|Count|total"
 question = "Does this counter record only one outcome without a matching total denominator, or fail to increment on every path that produces the outcome?"
 examples = ["@@ -231,16 +243,19 @@ func (rc *RouteController) processNextWorkItem(ctx context.Context) bool {\n \t\tdefer rc.workqueue.Done(key)\n \n \t\t// Run the route reconciliation\n-\t\tif err := rc.reconcileNodeRoutes(ctx); err != nil {\n+\t\troutesChanged, err := rc.reconcileNodeRoutes(ctx)\n+\t\tif err != nil {\n \t\t\t// Put the item back on the workqueue to handle any transient errors.\n \t\t\trc.workqueue.AddRateLimited(key)\n \t\t\tklog.Infof(\"Couldn't reconcile node routes: %v, requeuing\", err)\n \t\t\treturn fmt.Errorf(\"couldn't reconcile node routes: %w, requeuing\", err)\n \t\t}\n+\t\tif key == routeCorrectionsKey && routesChanged {\n+\t\t\trouteCorrectionsCount.Inc()", "@@ -250,9 +256,8 @@ func (rc *RouteController) processNextWorkItem(ctx context.Context) bool {\n \t\t\tklog.Infof(\"Couldn't reconcile node routes: %v, requeuing\", err)\n \t\t\treturn fmt.Errorf(\"couldn't reconcile node routes: %w, requeuing\", err)\n \t\t}\n+\n+\t\trecordRouteSync(routesChanged, key)\n \n \t\treturn nil\n \t}(obj)"]
-semgrep_asks = 1
+semgrep_asks = 2
 
 [[rule]]
 id = "go-error-wrap"
@@ -291,22 +295,20 @@ measured = {}
 trigger = "Errorf"
 question = "Does this hunk format an error value with %v or %s in fmt.Errorf where it should use %w so the chain can be unwrapped?"
 examples = ["@@ -66,7 +66,7 @@ func RunCordonOrUncordon(drainer *Helper, node *corev1.Node, desired bool) error\n \terr, patchErr := c.PatchOrReplaceWithContext(drainer.Ctx, drainer.Client, false)\n \tif err != nil {\n \t\tif patchErr != nil {\n-\t\t\treturn fmt.Errorf(\"cordon error: %s; merge patch error: %w\", err.Error(), patchErr)\n+\t\t\treturn fmt.Errorf(\"cordon error: %v; merge patch error: %w\", err, patchErr)", "@@ -66,7 +66,7 @@ func RunCordonOrUncordon(drainer *Helper, node *corev1.Node, desired bool) error\n \terr, patchErr := c.PatchOrReplaceWithContext(drainer.Ctx, drainer.Client, false)\n \tif err != nil {\n \t\tif patchErr != nil {\n+\t\t\treturn fmt.Errorf(\"cordon error: %w; merge patch error: %w\", err, patchErr)\n \t\t}\n \t\treturn fmt.Errorf(\"cordon error: %w\", err)\n \t}"]
-semgrep_asks = 1
+semgrep_asks = 2
 proposed = "warning"
 
 [[rule]]
 id = "go-test-no-assertion"
-tier = "info"
+tier = "warning"
 title = "Assert on results in tests"
 look_for = "A test function runs the code under test but never asserts on any result, so a regression would pass silently."
 stack = "go"
-evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/138993#discussion_r3226567154", "fix" = "6e78ffbbae0dda61d151742a89c7085ded414bd8"}]
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/138993#discussion_r3226567154", "fix" = "6e78ffbbae0dda61d151742a89c7085ded414bd8"}, {"url" = "https://github.com/grafana/loki/pull/26663#discussion_r4663835940", "fix" = "73e2d0a083efa432ea5c88f4dd0e6921b82d3076"}]
 measured = {}
-trigger = "func Test|testing.T"
-question = "Does this test function run the code under test but never call t.Error, t.Fatal, t.Fail, or otherwise check an expected result?"
-examples = ["@@ -0,0 +1,59 @@\n+//go:build linux\n+\n+/*\n+Copyright The Kubernetes Authors.\n+\n+Licensed under the Apache License, Version 2.0 (the \"License\");\n+you may not use this file except in compliance with the License.\n+You may obtain a copy of the License at\n+\n+    http://www.apache.org/licenses/LICENSE-2.0\n+\n+Unless required by applicable law or agreed to in writing, software\n+distributed under the License is distributed on an \"AS IS\" BASIS,\n+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n+See the License for the specific language governing permissions and\n+limitations under the License.\n+*/\n+\n+package nftables\n+\n+import (\n+\t\"syscall\"\n+\t\"testing\"\n+\n+\tv1 \"k8s.io/api/core/v1\"\n+\tproxyutiltest \"k8s.io/kubernetes/pkg/proxy/util/testing\"\n+)\n+\n+// TestProxyRulesInUserNS verifies that the nftables proxier can install real\n+// kernel nftables rules inside an unprivileged user+network namespace.\n+//\n+// This complements the existing nftablesTracer simulation tests by exercising\n+// the actual kernel nftables path without requiring the test runner to be root.\n+//\n+// See https://github.com/kubernetes/kubernetes/issues/130926\n+func TestProxyRulesInUserNS(t *testing.T) {\n+\tproxyutiltest.RunInUserNS(t, testProxyRulesInUserNS_Namespaced,\n+\t\tsyscall.CLONE_NEWNET,\n+\t)\n+}\n+\n+// testProxyRulesInUserNS_Namespaced is the test body that runs inside the\n+// user+network namespace. At this point the process has CAP_NET_ADMIN inside\n+// the namespace and a clean loopback-only network stack.\n+func testProxyRulesInUserNS_Namespaced(t *testing.T) {\n+\t// Phase 1 (this PR): verify that NewFakeProxier succeeds and that\n+\t// syncProxyRules() completes without error inside an unprivileged netns.\n+\t//\n+\t// Future PRs will extend this to:\n+\t//   - Create veth pairs connecting ns-pod1 <-> ns-kproxy <-> ns-pod2\n+\t//   - Install real Service/Endpoint rules via the proxier\n+\t//   - Send packets through the topology and assert forwarding behaviour\n+\t_, fp := NewFakeProxier(v1.IPv4Protocol)\n+\n+\tfp.syncProxyRules()\n+\n+\tt.Log(\"nftables rule installation succeeded inside unprivileged user+network namespace\")", "@@ -19,41 +19,107 @@ limitations under the License.\n package nftables\n \n import (\n+\t\"context\"\n+\t\"fmt\"\n+\t\"net\"\n \t\"testing\"\n+\t\"time\"\n+\n+\t\"golang.org/x/time/rate\"\n \n \tv1 \"k8s.io/api/core/v1\"\n+\t\"k8s.io/kubernetes/pkg/proxy\"\n+\t\"k8s.io/kubernetes/pkg/proxy/conntrack\"\n+\t\"k8s.io/kubernetes/pkg/proxy/healthcheck\"\n+\t\"k8s.io/kubernetes/pkg/proxy/runner\"\n+\tproxyutil \"k8s.io/kubernetes/pkg/proxy/util\"\n \tproxyutiltest \"k8s.io/kubernetes/pkg/proxy/util/testing\"\n+\tnetutils \"k8s.io/utils/net\"\n )\n \n // TestProxyRulesInUserNS verifies that the nftables proxier can install real\n // kernel nftables rules inside an unprivileged user+network namespace.\n //\n+// Run via: make test-userns\n+// (which uses: unshare --user --map-root-user --net $(MAKE) test)\n //\n // See https://github.com/kubernetes/kubernetes/issues/130926\n func TestProxyRulesInUserNS(t *testing.T) {\n+\tnft, err := getNFTablesInterface(v1.IPv4Protocol)\n+\tif err != nil {\n+\t\tt.Skipf(\"nftables not available: %v\", err)\n+\t}\n+\n+\tpodCIDR := \"10.0.0.0/8\"\n+\tserviceCIDRs := \"172.30.0.0/16\"\n+\tnodePortAddresses := []string{fmt.Sprintf(\"%s/32\", testNodeIP), fmt.Sprintf(\"%s/128\", testNodeIPv6)}\n+\tdetectLocal := proxyutil.NewDetectLocalByCIDR(podCIDR)\n+\n+\tnetworkInterfacer := proxyutiltest.NewFakeNetwork()\n+\titf := net.Interface{Index: 0, MTU: 0, Name: \"lo\", HardwareAddr: nil, Flags: 0}\n+\taddrs := []net.Addr{\n+\t\t&net.IPNet{IP: netutils.ParseIPSloppy(\"127.0.0.1\"), Mask: net.CIDRMask(8, 32)},\n+\t}\n+\tnetworkInterfacer.AddInterfaceAddr(&itf, addrs)\n+\n+\tfp := &Proxier{\n+\t\tipFamily:            v1.IPv4Protocol,\n+\t\tsvcPortMap:          make(proxy.ServicePortMap),\n+\t\tserviceChanges:      proxy.NewServiceChangeTracker(v1.IPv4Protocol, newServiceInfo, nil),\n+\t\tendpointsMap:        make(proxy.EndpointsMap),\n+\t\tendpointsChanges:    proxy.NewEndpointsChangeTracker(v1.IPv4Protocol, testNodeName, newEndpointInfo, nil),\n+\t\tneedFullSync:        true,\n+\t\tnftables:            nft,\n+\t\tmasqueradeMark:      \"0x4000\",\n+\t\tmasqueradeRule:      \"mark set mark or 0x4000\",\n+\t\tconntrack:           conntrack.NewFake(),\n+\t\tlocalDetector:       detectLocal,\n+\t\tnodeName:            testNodeName,\n+\t\tserviceHealthServer: healthcheck.NewFakeServiceHealthServer(),\n+\t\tnodeIP:              netutils.ParseIPSloppy(testNodeIP),\n+\t\tnodePortAddresses:   proxyutil.NewNodePortAddresses(v1.IPv4Protocol, nodePortAddresses),\n+\t\tnetworkInterfacer:   networkInterfacer,\n+\t\tstaleChains:         make(map[string]time.Time),\n+\t\tserviceCIDRs:        serviceCIDRs,\n+\t\tlogRateLimiter:      rate.NewLimiter(rate.Every(24*time.Hour), 1),\n+\t\tclusterIPs:          newNFTElementStorage(\"set\", clusterIPsSet),\n+\t\tserviceIPs:          newNFTElementStorage(\"map\", serviceIPsMap),\n+\t\tfirewallIPs:         newNFTElementStorage(\"map\", firewallIPsMap),\n+\t\tnoEndpointServices:  newNFTElementStorage(\"map\", noEndpointServicesMap),\n+\t\tnoEndpointNodePorts: newNFTElementStorage(\"map\", noEndpointNodePortsMap),\n+\t\tserviceNodePorts:    newNFTElementStorage(\"map\", serviceNodePortsMap),\n+\t\thairpinConnections:  newNFTElementStorage(\"set\", hairpinConnectionsSet),\n+\t}\n+\tfp.setInitialized(true)\n+\tfp.syncRunner = runner.NewBoundedFrequencyRunner(\"test-sync-runner\", fp.syncProxyRules, 0, 30*time.Second, time.Minute)\n+\n+\tif err := fp.syncProxyRules(); err != nil {\n+\t\tt.Fatalf(\"syncProxyRules() failed inside unprivileged user+network namespace: %v\", err)\n+\t}\n+\n+\t// Verify that real kernel nftables rules were created by querying the\n+\t// actual nftables table. This confirms we are not relying on mocks.\n+\tctx := context.Background()\n+\tobjects, err := nft.ListAll(ctx)\n+\tif err != nil {\n+\t\tt.Fatalf(\"ListAll() failed after syncProxyRules(): %v\", err)\n+\t}\n+\n+\t// Assert the core chains that syncProxyRules() must create are present.\n+\texpectedChains := []string{\n+\t\tfilterForwardChain,\n+\t\tfilterInputChain,\n+\t\tnatPreroutingChain,\n+\t\tnatPostroutingChain,\n+\t}\n+\tchains := objects[\"chain\"]\n+\tchainSet := make(map[string]bool, len(chains))\n+\tfor _, c := range chains {\n+\t\tchainSet[c] = true\n+\t}\n+\tfor _, want := range expectedChains {\n+\t\tif !chainSet[want] {\n+\t\t\tt.Errorf(\"expected chain %q not found in kernel nftables table; got chains: %v\", want, chains)\n+\t\t}\n+\t}\n }"]
-semgrep_asks = 1
-proposed = "warning"
+trigger = ""
+question = "Does the test exercise the code under test without asserting on any of its results?"
+semgrep_asks = 2
 
 [[rule]]
 id = "go-copied-exec-bit"
@@ -347,7 +349,7 @@ measured = {}
 trigger = ""
 question = "Does this hunk widen a validation range in a helper or constant that another caller still uses, so that caller now accepts values it should reject?"
 examples = ["@@ -10391,7 +10391,7 @@ func TestValidatePodSpec(t *testing.T) {\n \tactiveDeadlineSecondsMax := int64(math.MaxInt32)\n \n \tminUserID := int64(0)\n-\tmaxUserID := int64(2147483647)\n+\tmaxUserID := int64(math.MaxUint32)", "@@ -10391,7 +10391,7 @@ func TestValidatePodSpec(t *testing.T) {\n \tactiveDeadlineSecondsMax := int64(math.MaxInt32)\n \n \tminUserID := int64(0)\n+\tmaxUserID := int64(2147483647)\n \tminGroupID := int64(0)\n \tmaxGroupID := int64(2147483647)\n \tgoodfsGroupChangePolicy := core.FSGroupChangeAlways"]
-semgrep_asks = 1
+semgrep_asks = 2
 
 [[rule]]
 id = "go-silent-nil-fallback"
@@ -374,7 +376,8 @@ measured = {}
 trigger = "Cleaned|Info"
 question = "Does this hunk log the operation as completed or cleaned up before the call that actually performs it?"
 examples = ["@@ -234,21 +234,21 @@ func (kl *Kubelet) cleanupOrphanedPodDirs(logger klog.Logger, pods []*v1.Pod, ru\n \t\t\tif podSubdirName == \"volumes\" {\n \t\t\t\tcleanupFailed = true\n \t\t\t\terr := fmt.Errorf(\"volumes subdir was found after it was removed\")\n-\t\t\t\tklog.ErrorS(err, \"Orphaned pod found, but failed to remove volumes subdir\", \"podUID\", uid, \"path\", podSubdirPath)\n+\t\t\t\tlogger.Error(err, \"Orphaned pod found, but failed to remove volumes subdir\", \"podUID\", uid, \"path\", podSubdirPath)\n \t\t\t\tcontinue\n \t\t\t}\n \t\t\tif err := removeall.RemoveAllOneFilesystem(kl.mounter, podSubdirPath); err != nil {\n \t\t\t\tcleanupFailed = true\n-\t\t\t\tklog.ErrorS(err, \"Failed to remove orphaned pod subdir\", \"podUID\", uid, \"path\", podSubdirPath)\n+\t\t\t\tlogger.Error(err, \"Failed to remove orphaned pod subdir\", \"podUID\", uid, \"path\", podSubdirPath)\n \t\t\t\torphanRemovalErrors = append(orphanRemovalErrors, fmt.Errorf(\"orphaned pod %q found, but error occurred when trying to remove subdir %q: %v\", uid, podSubdirPath, err))\n \t\t\t}\n \t\t}\n \n \t\t// Rmdir the pod dir, which should be empty if everything above was successful\n-\t\tklog.V(3).InfoS(\"Orphaned pod found, removing\", \"podUID\", uid)\n+\t\tlogger.V(3).Info(\"Cleaned up orphaned pod dir\", \"podUID\", uid, \"path\", podDir)", "@@ -245,7 +245,7 @@ func (kl *Kubelet) cleanupOrphanedPodDirs(logger klog.Logger, pods []*v1.Pod, ru\n \t\t}\n \n \t\t// Rmdir the pod dir, which should be empty if everything above was successful\n+\t\tlogger.V(3).Info(\"Orphaned pod found, removing\", \"podUID\", uid, \"path\", podDir)\n \t\tif err := syscall.Rmdir(podDir); err != nil {\n \t\t\tcleanupFailed = true\n \t\t\tlogger.Error(err, \"Failed to remove orphaned pod dir\", \"podUID\", uid, \"path\", podDir)"]
-semgrep_asks = 1
+semgrep_asks = 2
+semgrep = "semgrep/learned/go/mined-go-premature-success-log.yaml"
 
 [[rule]]
 id = "go-nil-log"
@@ -387,7 +390,7 @@ measured = {}
 trigger = ""
 question = "Does this hunk log a value that is nil or zero on this path instead of the requested key or name?"
 examples = ["@@ -1096,18 +1097,14 @@ func (kl *Kubelet) getPullSecretsForPod(logger klog.Logger, pod *v1.Pod) []v1.Se\n \t\tsecret, err := kl.secretManager.GetSecret(pod.Namespace, secretRef.Name)\n \t\tif err != nil {\n \t\t\tlogger.Info(\"Unable to retrieve pull secret, the image pull may not succeed.\", \"pod\", klog.KObj(pod), \"secret\", klog.KObj(secret), \"err\", err)", "@@ -1096,7 +1096,7 @@ func (kl *Kubelet) getPullSecretsForPod(logger klog.Logger, pod *v1.Pod) ([]v1.S\n \t\t}\n \t\tsecret, err := kl.secretManager.GetSecret(pod.Namespace, secretRef.Name)\n \t\tif err != nil {\n+\t\t\tlogger.Info(\"Unable to retrieve pull secret, the image pull may not succeed.\", \"pod\", klog.KObj(pod), \"secret\", klog.KRef(pod.Namespace, secretRef.Name), \"err\", err)\n \t\t\tmissingPullSecretNames = append(missingPullSecretNames, secretRef.Name)\n \t\t\tcontinue\n \t\t}"]
-semgrep_asks = 1
+semgrep_asks = 2
 
 [[rule]]
 id = "go-platform-int-size"
@@ -400,20 +403,21 @@ measured = {}
 trigger = "IntSize|int64|uint64"
 question = "Does this hunk hardcode a bit width for a platform-sized int or uint instead of using strconv.IntSize?"
 examples = ["@@ -35,11 +35,27 @@ func rootTypeString(src, dst *types.Type) string {\n \treturn src.String() + \" -> \" + dst.String()\n }\n \n-// isInt returns true if t is a uint type.\n+// isUnsignedInt returns true if t is an unsigned integer type.\n func isUnsignedInt(t *types.Type) bool {\n \tswitch t {\n \tcase types.Uint, types.Uint64, types.Uint32, types.Uint16, types.Byte:\n \t\treturn true\n \t}\n \treturn false\n }\n+\n+// intBitSize returns the bit width of a gengo integer type. For platform-sized\n+// types (int, uint), 64 is returned because all supported Kubernetes platforms\n+// are 64-bit. Byte maps to 8.\n+func intBitSize(t *types.Type) int {\n+\tswitch t {\n+\tcase types.Byte: // int8 becomes byte in gengo\n+\t\treturn 8\n+\tcase types.Int16, types.Uint16:\n+\t\treturn 16\n+\tcase types.Int32, types.Uint32:\n+\t\treturn 32\n+\tdefault: // int, int64, uint, uint64", "@@ -55,7 +56,9 @@ func intBitSize(t *types.Type) int {\n \t\treturn 16\n \tcase types.Int32, types.Uint32:\n \t\treturn 32\n+\tcase types.Int64, types.Uint64:\n \t\treturn 64\n+\tdefault: // int, uint\n+\t\treturn strconv.IntSize\n \t}\n }"]
-semgrep_asks = 1
+semgrep_asks = 2
 
 [[rule]]
 id = "go-unexported-api"
-tier = "info"
+tier = "error"
 title = "Unexport identifiers that are not used outside their package"
 look_for = "a newly added exported function, method, or type is referenced only within its own package, so the export needlessly widens the public API surface"
 stack = "go"
 evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/137302#discussion_r3184737946", "fix" = "11c435e0e13f48a65117bafc55d6b866a69850a0"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/137302#discussion_r3184738375", "fix" = "11c435e0e13f48a65117bafc55d6b866a69850a0"}]
-measured = {}
+measured = {"hits" = 1154, "right" = 16, "counted" = 16, "precision" = 1.0, "repos" = ["containerd/containerd", "prometheus/prometheus"], "check_id" = "opt.analysers.semgrep-learned.go.go-unexported-api", "tier" = "error", "semgrep" = {"hits" = 1154, "right" = 16, "counted" = 16, "precision" = 1.0, "repos" = ["containerd/containerd", "prometheus/prometheus"]}}
 trigger = "func|type"
 question = "Is a newly added exported identifier never referenced outside its own package, so it should be unexported?"
 examples = ["@@ -249,6 +249,28 @@ type typeNode struct {\n \ttypeKeyIterations validators.Validations // validations on each key\n }\n \n+// ResolveElemNode traverses underlying alias nodes to find the concrete element node (for slices/maps).\n+func (n *typeNode) ResolveElemNode() *typeNode {", "@@ -249,8 +249,8 @@ type typeNode struct {\n \ttypeKeyIterations validators.Validations // validations on each key\n }\n \n+// resolveElemNode traverses underlying alias nodes to find the concrete element node (for slices/maps).\n+func (n *typeNode) resolveElemNode() *typeNode {\n \tif n.elem != nil {\n \t\treturn n.elem.node\n \t}"]
 semgrep = "semgrep/learned/go/mined-go-unexported-api.yaml"
+form = "semgrep"
 
 [[rule]]
 id = "go-assumed-list-order"
@@ -426,7 +430,7 @@ measured = {}
 trigger = "range"
 question = "Does this hunk pair a slice element with another value by slice index without sorting the slice or looking it up by identity first?"
 examples = ["@@ -289,62 +292,126 @@ func (s *VolumeGroupSnapshottableTestSuite) DefineTests(driver storageframework.\n \t\t\t\tginkgo.By(\"verifying the snapshots in the group are ready to use\")\n \t\t\t\tstatus := snapshot.VGS.Object[\"status\"]\n \t\t\t\tgomega.Expect(status).ShouldNot(gomega.BeNil(), \"failed to get status of group snapshot\")\n-\t\t\t\tvolumeListMap := snapshot.VGSContent.Object[\"status\"].(map[string]interface{})\n-\t\t\t\tgomega.Expect(volumeListMap).ShouldNot(gomega.BeNil(), \"failed to get group snapshot list\")\n-\t\t\t\tvolumeSnapshotInfoList := volumeListMap[\"volumeSnapshotInfoList\"].([]interface{})\n-\t\t\t\tgomega.Expect(volumeSnapshotInfoList).ShouldNot(gomega.BeNil(), \"failed to get group snapshot handle list\")\n-\t\t\t\tgomega.Expect(volumeSnapshotInfoList).Should(gomega.HaveLen(groupTest.numReplicas), \"failed to verify snapshot handle list length\")\n+\n+\t\t\t\tvar volumeSnapshotInfoList []interface{}\n+\t\t\t\t// For dynamic snapshots, verify volumeSnapshotInfoList is populated\n+\t\t\t\t// For pre-provisioned snapshots, this field won't be populated by the controller\n+\t\t\t\tif pattern.SnapshotType == storageframework.VolumeGroupSnapshot {\n+\t\t\t\t\tvolumeListMap := snapshot.VGSContent.Object[\"status\"].(map[string]interface{})\n+\t\t\t\t\tgomega.Expect(volumeListMap).ShouldNot(gomega.BeNil(), \"failed to get group snapshot list\")\n+\t\t\t\t\tvolumeSnapshotInfoList = volumeListMap[\"volumeSnapshotInfoList\"].([]interface{})\n+\t\t\t\t\tgomega.Expect(volumeSnapshotInfoList).ShouldNot(gomega.BeNil(), \"failed to get group snapshot handle list\")\n+\t\t\t\t\tgomega.Expect(volumeSnapshotInfoList).Should(gomega.HaveLen(groupTest.numReplicas), \"failed to verify snapshot handle list length\")\n+\t\t\t\t}\n \t\t\t\tclaimSize := s.GetTestSuiteInfo().SupportedSizeRange.Min\n \n \t\t\t\tginkgo.By(\"creating restored PVCs from snapshots\")\n \t\t\t\trestoredPVCs := []*v1.PersistentVolumeClaim{}\n-\t\t\t\tvolumeHandleToPVCName := make(map[string]string)\n \n-\t\t\t\t// First, create mapping from volume handles to original PVC names for StatefulSet\n-\t\t\t\tfor i := 0; i < groupTest.numReplicas; i++ {\n-\t\t\t\t\tpvcName := fmt.Sprintf(\"data-%s-%d\", groupTest.statefulSet.Name, i)\n-\t\t\t\t\tpvc, err := cs.CoreV1().PersistentVolumeClaims(f.Namespace.Name).Get(ctx, pvcName, metav1.GetOptions{})\n-\t\t\t\t\tframework.ExpectNoError(err, \"failed to get PVC %s\", pvcName)\n+\t\t\t\tif pattern.SnapshotType == storageframework.VolumeGroupSnapshot {\n+\t\t\t\t\t// For dynamic snapshots, use volumeSnapshotInfoList\n+\t\t\t\t\tvolumeHandleToPVCName := make(map[string]string)\n \n-\t\t\t\t\tpv, err := cs.CoreV1().PersistentVolumes().Get(ctx, pvc.Spec.VolumeName, metav1.GetOptions{})\n-\t\t\t\t\tframework.ExpectNoError(err, \"failed to get PV for PVC %s\", pvcName)\n-\t\t\t\t\tvolumeHandle := pv.Spec.CSI.VolumeHandle\n-\t\t\t\t\tvolumeHandleToPVCName[volumeHandle] = pvcName\n-\t\t\t\t}\n+\t\t\t\t\t// First, create mapping from volume handles to original PVC names for StatefulSet\n+\t\t\t\t\tfor i := 0; i < groupTest.numReplicas; i++ {\n+\t\t\t\t\t\tpvcName := fmt.Sprintf(\"data-%s-%d\", groupTest.statefulSet.Name, i)\n+\t\t\t\t\t\tpvc, err := cs.CoreV1().PersistentVolumeClaims(f.Namespace.Name).Get(ctx, pvcName, metav1.GetOptions{})\n+\t\t\t\t\t\tframework.ExpectNoError(err, \"failed to get PVC %s\", pvcName)\n \n-\t\t\t\tfor _, info := range volumeSnapshotInfoList {\n-\t\t\t\t\t// Create a PVC from the snapshot\n-\t\t\t\t\tvolumeHandle := info.(map[string]interface{})[\"volumeHandle\"].(string)\n-\t\t\t\t\tif volumeHandle == \"\" {\n-\t\t\t\t\t\tframework.Failf(\"volumeHandle missing for volume snapshot %v\", info)\n+\t\t\t\t\t\tpv, err := cs.CoreV1().PersistentVolumes().Get(ctx, pvc.Spec.VolumeName, metav1.GetOptions{})\n+\t\t\t\t\t\tframework.ExpectNoError(err, \"failed to get PV for PVC %s\", pvcName)\n+\t\t\t\t\t\tvolumeHandle := pv.Spec.CSI.VolumeHandle\n+\t\t\t\t\t\tvolumeHandleToPVCName[volumeHandle] = pvcName\n \t\t\t\t\t}\n \n-\t\t\t\t\tuid := snapshot.VGS.Object[\"metadata\"].(map[string]interface{})[\"uid\"].(string)\n-\t\t\t\t\tgomega.Expect(uid).NotTo(gomega.BeNil(), \"failed to get uuid from content\")\n-\t\t\t\t\tvolumeSnapshotName := fmt.Sprintf(\"snapshot-%x\", sha256.Sum256([]byte(\n-\t\t\t\t\t\tuid+volumeHandle)))\n-\n-\t\t\t\t\t// Use original PVC name as base for restored PVC name\n-\t\t\t\t\toriginalPVCName := volumeHandleToPVCName[volumeHandle]\n-\t\t\t\t\trestoredPVCName := fmt.Sprintf(\"restored-%s\", originalPVCName)\n-\n-\t\t\t\t\tpvc := e2epv.MakePersistentVolumeClaim(e2epv.PersistentVolumeClaimConfig{\n-\t\t\t\t\t\tStorageClassName: &groupTest.volumeResources[0].Sc.Name,\n-\t\t\t\t\t\tClaimSize:        claimSize,\n-\t\t\t\t\t\tName:             restoredPVCName,\n-\t\t\t\t\t}, f.Namespace.Name)\n-\n-\t\t\t\t\tgroup := \"snapshot.storage.k8s.io\"\n-\n-\t\t\t\t\tpvc.Spec.DataSource = &v1.TypedLocalObjectReference{\n-\t\t\t\t\t\tAPIGroup: &group,\n-\t\t\t\t\t\tKind:     \"VolumeSnapshot\",\n-\t\t\t\t\t\tName:     volumeSnapshotName,\n+\t\t\t\t\tfor _, info := range volumeSnapshotInfoList {\n+\t\t\t\t\t\t// Create a PVC from the snapshot\n+\t\t\t\t\t\tvolumeHandle := info.(map[string]interface{})[\"volumeHandle\"].(string)\n+\t\t\t\t\t\tif volumeHandle == \"\" {\n+\t\t\t\t\t\t\tframework.Failf(\"volumeHandle missing for volume snapshot %v\", info)\n+\t\t\t\t\t\t}\n+\n+\t\t\t\t\t\tuid := snapshot.VGS.Object[\"metadata\"].(map[string]interface{})[\"uid\"].(string)\n+\t\t\t\t\t\tgomega.Expect(uid).NotTo(gomega.BeNil(), \"failed to get uuid from content\")\n+\t\t\t\t\t\tvolumeSnapshotName := fmt.Sprintf(\"snapshot-%x\", sha256.Sum256([]byte(\n+\t\t\t\t\t\t\tuid+volumeHandle)))\n+\n+\t\t\t\t\t\t// Use original PVC name as base for restored PVC name\n+\t\t\t\t\t\toriginalPVCName := volumeHandleToPVCName[volumeHandle]\n+\t\t\t\t\t\trestoredPVCName := fmt.Sprintf(\"restored-%s\", originalPVCName)\n+\n+\t\t\t\t\t\tpvc := e2epv.MakePersistentVolumeClaim(e2epv.PersistentVolumeClaimConfig{\n+\t\t\t\t\t\t\tStorageClassName: &groupTest.volumeResources[0].Sc.Name,\n+\t\t\t\t\t\t\tClaimSize:        claimSize,\n+\t\t\t\t\t\t\tName:             restoredPVCName,\n+\t\t\t\t\t\t}, f.Namespace.Name)\n+\n+\t\t\t\t\t\tgroup := \"snapshot.storage.k8s.io\"\n+\n+\t\t\t\t\t\tpvc.Spec.DataSource = &v1.TypedLocalObjectReference{\n+\t\t\t\t\t\t\tAPIGroup: &group,\n+\t\t\t\t\t\t\tKind:     \"VolumeSnapshot\",\n+\t\t\t\t\t\t\tName:     volumeSnapshotName,\n+\t\t\t\t\t\t}\n+\n+\t\t\t\t\t\tpvc, err := cs.CoreV1().PersistentVolumeClaims(f.Namespace.Name).Create(ctx, pvc, metav1.CreateOptions{})\n+\t\t\t\t\t\tframework.ExpectNoError(err, \"failed to create PVC from snapshot\")\n+\t\t\t\t\t\trestoredPVCs = append(restoredPVCs, pvc)\n+\t\t\t\t\t}\n+\t\t\t\t} else {\n+\t\t\t\t\t// For pre-provisioned snapshots, query VolumeSnapshots owned by the VGS\n+\t\t\t\t\tdc := f.DynamicClient\n+\t\t\t\t\tvgsList, err := dc.Resource(utils.VolumeGroupSnapshotGVR).Namespace(f.Namespace.Name).List(ctx, metav1.ListOptions{})\n+\t\t\t\t\tframework.ExpectNoError(err, \"failed to list VolumeGroupSnapshots\")\n+\n+\t\t\t\t\tvar vgsUID string\n+\t\t\t\t\tfor _, vgs := range vgsList.Items {", "@@ -361,38 +361,50 @@ func (s *VolumeGroupSnapshottableTestSuite) DefineTests(driver storageframework.\n \t\t\t\t} else {\n \t\t\t\t\t// For pre-provisioned snapshots, query VolumeSnapshots owned by the VGS\n \t\t\t\t\tdc := f.DynamicClient\n+\t\t\t\t\tvgsUID := snapshot.VGS.GetUID()\n \n \t\t\t\t\t// List VolumeSnapshots owned by this VGS\n \t\t\t\t\tvss, err := dc.Resource(utils.SnapshotGVR).Namespace(f.Namespace.Name).List(ctx, metav1.ListOptions{})\n \t\t\t\t\tframework.ExpectNoError(err, \"failed to list VolumeSnapshots\")\n \n+\t\t\t\t\t// Map VolumeSnapshot name to its source PVC name\n+\t\t\t\t\ttype snapshotInfo struct {\n+\t\t\t\t\t\tvsName    string\n+\t\t\t\t\t\tsourcePVC string\n+\t\t\t\t\t}\n+\n+\t\t\t\t\t// Filter to only VolumeSnapshots owned by our VGS\n+\t\t\t\t\townedSnapshots := utils.FilterResourcesByOwner(vss.Items, \"VolumeGroupSnapshot\", vgsUID)\n+\t\t\t\t\tgomega.Expect(ownedSnapshots).Should(gomega.HaveLen(groupTest.numReplicas), \"expected %d VolumeSnapshots owned by VGS, got %d\", groupTest.numReplicas, len(ownedSnapshots))\n+\n+\t\t\t\t\t// Process each owned snapshot to get source PVC mapping\n+\t\t\t\t\tvar preProvisionedSnapshots []snapshotInfo\n+\t\t\t\t\tfor _, vs := range ownedSnapshots {\n+\t\t\t\t\t\t// Pre-provisioned snapshot - get snapshot handle from VSC, then look up PVC name\n+\t\t\t\t\t\tspec := vs.Object[\"spec\"].(map[string]interface{})\n+\t\t\t\t\t\tsource := spec[\"source\"].(map[string]interface{})\n+\t\t\t\t\t\tvscName := source[\"volumeSnapshotContentName\"].(string)\n+\n+\t\t\t\t\t\tvsc, err := dc.Resource(utils.SnapshotContentGVR).Get(ctx, vscName, metav1.GetOptions{})\n+\t\t\t\t\t\tframework.ExpectNoError(err, \"failed to get VolumeSnapshotContent %s for pre-provisioned VolumeSnapshot %s\", vscName, vs.GetName())\n+\n+\t\t\t\t\t\tvscStatus := vsc.Object[\"status\"].(map[string]interface{})\n+\t\t\t\t\t\tsnapshotHandle := vscStatus[\"snapshotHandle\"].(string)\n+\n+\t\t\t\t\t\t// Look up the source PVC name from the mapping in the snapshot resource\n+\t\t\t\t\t\tsourcePVCName := snapshot.SnapshotHandleToPVCName[snapshotHandle]\n+\t\t\t\t\t\tgomega.Expect(sourcePVCName).NotTo(gomega.BeEmpty(), \"no PVC name mapping found for snapshot handle %s\", snapshotHandle)\n+\n+\t\t\t\t\t\tpreProvisionedSnapshots = append(preProvisionedSnapshots, snapshotInfo{\n+\t\t\t\t\t\t\tvsName:    vs.GetName(),\n+\t\t\t\t\t\t\tsourcePVC: sourcePVCName,\n+\t\t\t\t\t\t})\n \t\t\t\t\t}\n \t\t\t\t\tgomega.Expect(preProvisionedSnapshots).Should(gomega.HaveLen(groupTest.numReplicas), \"failed to verify pre-provisioned snapshot count\")\n \n+\t\t\t\t\t// Create restored PVCs from snapshots, using the actual source PVC name\n+\t\t\t\t\tfor _, snapInfo := range preProvisionedSnapshots {\n+\t\t\t\t\t\trestoredPVCName := fmt.Sprintf(\"restored-%s\", snapInfo.sourcePVC)\n \n \t\t\t\t\t\tpvc := e2epv.MakePersistentVolumeClaim(e2epv.PersistentVolumeClaimConfig{\n \t\t\t\t\t\t\tStorageClassName: &groupTest.volumeResources[0].Sc.Name,"]
-semgrep_asks = 1
+semgrep_asks = 2
 
 [[rule]]
 id = "go-copy-direction-reversed"
@@ -439,7 +443,7 @@ measured = {}
 trigger = "Convert|copy|Clone"
 question = "Does the hunk assign a field of the source/input parameter from the destination/output parameter (in.X = out.X) instead of the destination from the source?"
 examples = ["@@ -0,0 +1,48 @@\n+/*\n+Copyright 2025 The Kubernetes Authors.\n+\n+Licensed under the Apache License, Version 2.0 (the \"License\");\n+you may not use this file except in compliance with the License.\n+You may obtain a copy of the License at\n+\n+    http://www.apache.org/licenses/LICENSE-2.0\n+\n+Unless required by applicable law or agreed to in writing, software\n+distributed under the License is distributed on an \"AS IS\" BASIS,\n+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n+See the License for the specific language governing permissions and\n+limitations under the License.\n+*/\n+\n+package v1beta1\n+\n+import (\n+\t\"fmt\"\n+\n+\tconversion \"k8s.io/apimachinery/pkg/conversion\"\n+\tconfig \"k8s.io/kubectl/pkg/config\"\n+)\n+\n+func Convert_config_AllowlistEntry_To_v1beta1_AllowlistEntry(in *config.AllowlistEntry, out *AllowlistEntry, s conversion.Scope) error {\n+\tin.Command = out.Command\n+\n+\treturn nil\n+}\n+\n+// The internal AllowlistEntry type does not have the `Name` field, which is deprecated as of v1.36. Convert `Name` to `Command` where possible, and return an error if both `Name` and `Command` are s\n+func Convert_v1beta1_AllowlistEntry_To_config_AllowlistEntry(in *AllowlistEntry, out *config.AllowlistEntry, s conversion.Scope) error {\n+\tif len(in.Name) != 0 && len(in.Command) != 0 {\n+\t\treturn fmt.Errorf(\"both `Name` and `Command` were supplied. `Name` is deprecated, use `Command` instead\")\n+\t}\n+\n+\t// when both `Name` and `Command` are empty, propagate the empty value and\n+\t// allow validation to catch it later since it's a validation error, not a\n+\t// conversion error\n+\tcmd := in.Command\n+\tif len(in.Name) != 0 {\n+\t\tcmd = in.Name\n+\t}", "@@ -24,25 +24,26 @@ import (\n )\n \n func Convert_config_AllowlistEntry_To_v1beta1_AllowlistEntry(in *config.AllowlistEntry, out *AllowlistEntry, s conversion.Scope) error {\n+\treturn autoConvert_config_AllowlistEntry_To_v1beta1_AllowlistEntry(in, out, s)\n }\n \n // The internal AllowlistEntry type does not have the `Name` field, which is deprecated as of v1.36. Convert `Name` to `Command` where possible, and return an error if both `Name` and `Command` are s\n func Convert_v1beta1_AllowlistEntry_To_config_AllowlistEntry(in *AllowlistEntry, out *config.AllowlistEntry, s conversion.Scope) error {\n+\tif err := autoConvert_v1beta1_AllowlistEntry_To_config_AllowlistEntry(in, out, s); err != nil {\n+\t\treturn err\n \t}\n \n+\tswitch {\n+\tcase len(in.Name) != 0 && len(in.Command) != 0 && in.Name != in.Command:\n+\t\treturn fmt.Errorf(\"both `Name` and `Command` were supplied with different values. `Name` is deprecated, use `Command` instead\")\n+\tcase len(in.Command) != 0:\n+\t\tout.Command = in.Command\n+\tcase len(in.Name) != 0:\n+\t\tout.Command = in.Name\n+\tdefault:\n+\t\t// both `Name` and `Command` are empty, propagate the empty value and\n+\t\t// allow validation to catch it later since it's a validation error, not a\n+\t\t// conversion error\n \t}\n \treturn nil\n }"]
-semgrep_asks = 1
+semgrep_asks = 2
 proposed = "warning"
 
 [[rule]]
@@ -477,7 +481,7 @@ title = "Respect context cancellation instead of sleeping a fixed duration"
 look_for = "a lifecycle hook or shutdown-abortable routine waits a fixed duration with time.Sleep instead of selecting on context cancellation"
 stack = "go"
 evidence = [{"url" = "https://github.com/cilium/cilium/pull/42874#discussion_r2581309264", "fix" = "486eb40f567e8fe12611b577e0eb0b806d65ea94"}]
-measured = {}
+measured = {"hits" = 25, "right" = 2, "repos" = ["containerd/containerd", "prometheus/prometheus"], "check_id" = "opt.analysers.semgrep-learned.go.go-sleep-ignores-context", "semgrep" = {"hits" = 25, "right" = 2, "repos" = ["containerd/containerd", "prometheus/prometheus"]}}
 trigger = "time.Sleep|Sleep|ctx"
 question = "Does this hunk sleep for a fixed duration with time.Sleep in a routine that should abort when the context is canceled, without selecting on ctx.Done?"
 examples = ["@@ -68,13 +86,62 @@ func newIPCache(params ipCacheParams) *ipcache.IPCache {\n \t})\n \n \tparams.Lifecycle.Append(cell.Hook{\n+\t\tOnStart: func(cell.HookContext) error {\n+\t\t\tif params.DaemonConfig.DryMode {\n+\t\t\t\treturn nil\n+\t\t\t}\n+\n+\t\t\tif params.DaemonConfig.RestoreState {\n+\t\t\t\t// Collect CIDR identities from the \"old\" bpf ipcache and restore them\n+\t\t\t\t// in to the metadata layer.\n+\t\t\t\t// This must be called before re-creating the ipcache map, which will \"hide\"\n+\t\t\t\t// the \"old\" ipcache.\n+\t\t\t\tif err := params.IdentityRestorer.RestoreLocalIdentities(ipc); err != nil {\n+\t\t\t\t\tparams.Logger.Warn(\"Failed to restore existing identities from the previous ipcache. This may cause policy interruptions during restart.\", logfields.Error, err)\n+\t\t\t\t}\n+\t\t\t}\n+\n+\t\t\t// The ipcache is shared between endpoints. Unpin the old ipcache map created\n+\t\t\t// by any previous instances of the agent to prevent new endpoints from\n+\t\t\t// picking up the old map pin. The old ipcache will continue to be used by\n+\t\t\t// loaded bpf programs, it will just no longer be updated by the agent.\n+\t\t\t//\n+\t\t\t// This is to allow existing endpoints that have not been regenerated yet to\n+\t\t\t// continue using the existing ipcache until the endpoint is regenerated for\n+\t\t\t// the first time and its bpf programs have been replaced. Existing endpoints\n+\t\t\t// are using a policy map which is potentially out of sync as local identities\n+\t\t\t// are re-allocated on startup.\n+\t\t\tif err := ipcachemap.IPCacheMap(params.MetricsRegistry).Recreate(); err != nil {\n+\t\t\t\treturn fmt.Errorf(\"initializing ipcache map: %w\", err)\n+\t\t\t}\n+\n+\t\t\treturn nil\n+\t\t},\n \t\tOnStop: func(hc cell.HookContext) error {\n \t\t\tcancel()\n-\n \t\t\treturn ipc.Shutdown()\n \t\t},\n \t})\n \n+\tparams.JobGroup.Add(job.OneShot(\"release-local-identities\", func(ctx context.Context, _ cell.Health) error {\n+\t\tr, err := params.EndpointRestorePromise.Await(ctx)\n+\t\tif err != nil {\n+\t\t\treturn fmt.Errorf(\"failed to wait for endpoint restorer promise: %w\", err)\n+\t\t}\n+\n+\t\tif err := r.WaitForEndpointRestore(ctx); err != nil {\n+\t\t\treturn fmt.Errorf(\"failed to wait for endpoint restoration: %w\", err)\n+\t\t}\n+\n+\t\t// Sleep for the --identity-restore-grace-period (default: 30 seconds k8s, 10 minutes kvstore), allowing\n+\t\t// the normal allocation processes to finish, before releasing restored resources.\n+\t\ttime.Sleep(params.DaemonConfig.IdentityRestoreGracePeriod)", "@@ -133,9 +133,13 @@ func newIPCache(params ipCacheParams) *ipcache.IPCache {\n \t\t\treturn fmt.Errorf(\"failed to wait for endpoint restoration: %w\", err)\n \t\t}\n \n+\t\t// Wait for the --identity-restore-grace-period (default: 30 seconds k8s, 10 minutes kvstore), allowing\n \t\t// the normal allocation processes to finish, before releasing restored resources.\n+\t\tselect {\n+\t\tcase <-ctx.Done():\n+\t\t\treturn ctx.Err()\n+\t\tcase <-time.After(params.DaemonConfig.IdentityRestoreGracePeriod):\n+\t\t}\n \n \t\tparams.IdentityRestorer.ReleaseRestoredIdentities(ipc)\n "]
@@ -495,5 +499,364 @@ measured = {}
 trigger = "outcome|metric|label|record"
 question = "Does this hunk record a single fixed outcome or label for every value in a case where the correct value differs per sub-case?"
 examples = ["@@ -0,0 +1,178 @@\n+/*\n+Copyright The Kubernetes Authors.\n+\n+Licensed under the Apache License, Version 2.0 (the \"License\");\n+you may not use this file except in compliance with the License.\n+You may obtain a copy of the License at\n+\n+    http://www.apache.org/licenses/LICENSE-2.0\n+\n+Unless required by applicable law or agreed to in writing, software\n+distributed under the License is distributed on an \"AS IS\" BASIS,\n+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n+See the License for the specific language governing permissions and\n+limitations under the License.\n+*/\n+\n+package compression\n+\n+import (\n+\t\"context\"\n+\t\"errors\"\n+\t\"time\"\n+\n+\t\"k8s.io/apimachinery/pkg/runtime/schema\"\n+\t\"k8s.io/apiserver/pkg/storage/value\"\n+\t\"k8s.io/klog/v2\"\n+)\n+\n+// transformer compresses before its delegate encrypts and decompresses after it\n+// decrypts. Wrapping the delegate fixes that order.\n+type transformer struct {\n+\tdelegate value.Transformer\n+\tresource string\n+\t// enabled and minSize come from the Rule with its defaults applied. Neither\n+\t// one decides whether a read can succeed.\n+\tenabled bool\n+\tminSize int\n+}\n+\n+var _ value.Transformer = &transformer{}\n+\n+// WithCompression wraps delegate to compress gr before the delegate transforms\n+// to storage, and to decompress after. The rule, usually from compressionconfig's\n+// RuleFor, sets how values are written and which reads report stale, but never\n+// whether a read succeeds. Install it even when rule compresses nothing, since\n+// it's the only thing that can read values framed under an earlier configuration.\n+func WithCompression(delegate value.Transformer, rule Rule, gr schema.GroupResource) value.Transformer {\n+\tRegisterMetrics()\n+\treturn &transformer{\n+\t\tdelegate: delegate,\n+\t\tresource: gr.String(),\n+\t\tenabled:  rule.Algorithm == AlgorithmDeflate,\n+\t\tminSize:  rule.MinSize,\n+\t}\n+}\n+\n+// willFrame is both the write rule and the staleness rule, and sharing one\n+// function lets a migration converge in one rewrite. The isFramed clause is\n+// needed because an escaped value stays framed with compression off; without it\n+// that value would be reported stale and rewritten forever.\n+func (t *transformer) willFrame(plaintext []byte) bool {\n+\tif isFramed(plaintext) {\n+\t\treturn true\n+\t}\n+\treturn t.enabled && len(plaintext) >= t.minSize && len(plaintext) <= maxPlaintextBytes\n+}\n+\n+func (t *transformer) TransformToStorage(ctx context.Context, data []byte, dataCtx value.Context) ([]byte, error) {\n+\t// Escape rather than reject a leading 0x00, so a serializer change can never\n+\t// make a disabled feature fail writes.\n+\tif isFramed(data) {\n+\t\tklog.V(2).InfoS(\"Storage compression escaped a value that begins with the frame discriminator\", \"resource\", t.resource)\n+\t\trecordOperation(t.resource, toStorage, outcomeStored)\n+\t\treturn t.delegate.TransformToStorage(ctx, storedFrame(data), dataCtx)\n+\t}\n+\n+\tif !t.willFrame(data) {\n+\t\tif t.enabled {\n+\t\t\trecordOperation(t.resource, toStorage, skipOutcome(len(data)))\n+\t\t}\n+\t\treturn t.delegate.TransformToStorage(ctx, data, dataCtx)\n+\t}\n+\n+\tstart := time.Now()\n+\tframed, err := deflateFrame(data)\n+\tif err != nil {\n+\t\treturn nil, err\n+\t}\n+\trecordDuration(toStorage, time.Since(start))\n+\n+\t// The fallback is a stored frame because willFrame chose to frame this value.\n+\t// Storing it bare would make every read report it stale.\n+\toutcome := outcomeDeflate\n+\tif len(framed) >= headerSize+len(data) {\n+\t\tframed, outcome = storedFrame(data), outcomeStored\n+\t}\n+\trecordOperation(t.resource, toStorage, outcome)\n+\treturn t.delegate.TransformToStorage(ctx, framed, dataCtx)\n+}\n+\n+func (t *transformer) TransformFromStorage(ctx context.Context, data []byte, dataCtx value.Context) ([]byte, bool, error) {\n+\tplain, stale, err := t.delegate.TransformFromStorage(ctx, data, dataCtx)\n+\tif err != nil {\n+\t\treturn nil, stale, err\n+\t}\n+\n+\tout, kind, err := unframe(ctx, plain)\n+\tif err != nil {\n+\t\tt.recordReadError(dataCtx, err)\n+\t\treturn nil, stale, err\n+\t}\n+\n+\tswitch kind {\n+\tcase unframed:\n+\t\tif t.enabled {\n+\t\t\trecordOperation(t.resource, fromStorage, outcomeUnframedLegacyRead)", "@@ -113,7 +113,13 @@ func (t *transformer) TransformFromStorage(ctx context.Context, data []byte, dat\n \tswitch kind {\n \tcase unframed:\n \t\tif t.enabled {\n+\t\t\t// If the Rule would frame this value, it was stored before the Rule applied.\n+\t\t\t// Otherwise the Rule skips it for its size, so count it as a write would.\n+\t\t\toutcome := outcomeUnframedLegacyRead\n+\t\t\tif !t.willFrame(out) {\n+\t\t\t\toutcome = skipOutcome(len(out))\n+\t\t\t}\n+\t\t\trecordOperation(t.resource, fromStorage, outcome)\n \t\t}\n \tcase framedStored:\n \t\trecordOperation(t.resource, fromStorage, outcomeStored)"]
+semgrep_asks = 2
+semgrep = "semgrep/learned/go/mined-go-blanket-value-per-case.yaml"
+
+[[rule]]
+id = "go-test-cleanup-warn-on-error"
+tier = "info"
+title = "Fail tests on cleanup errors instead of logging a warning"
+look_for = "a test helper or teardown step logs a warning when a cleanup operation fails instead of failing the test or returning an error, so resource cleanup failures pass silently"
+stack = "go"
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/136173#discussion_r2847252815", "fix" = "d7cc386716a5c9739b3542388548af8878ffd52e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/136173#discussion_r2847255161", "fix" = "d7cc386716a5c9739b3542388548af8878ffd52e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/136173#discussion_r2852918995", "fix" = "d7cc386716a5c9739b3542388548af8878ffd52e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/136173#discussion_r2852920195", "fix" = "d7cc386716a5c9739b3542388548af8878ffd52e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/136173#discussion_r2852921301", "fix" = "d7cc386716a5c9739b3542388548af8878ffd52e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/136173#discussion_r2852922851", "fix" = "d7cc386716a5c9739b3542388548af8878ffd52e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/136173#discussion_r2852924262", "fix" = "d7cc386716a5c9739b3542388548af8878ffd52e"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/136173#discussion_r2852926209", "fix" = "d7cc386716a5c9739b3542388548af8878ffd52e"}]
+measured = {}
+trigger = "Warning|Logf"
+question = "Does this change log a warning on a test cleanup failure instead of failing the test or returning an error?"
+examples = ["@@ -113,6 +115,113 @@ func CreateVolumeGroupSnapshot(ctx context.Context, sDriver VolumeGroupSnapshott\n \treturn gsclass, volumeGroupSnapshot, vgsc\n }\n \n+// getVolumeSnapshotContentNames returns the set of VolumeSnapshotContent names bound to VolumeSnapshots owned by the given VGS\n+func (r *VolumeGroupSnapshotResource) getVolumeSnapshotContentNames(ctx context.Context, dc dynamic.Interface, vgsNamespace string, vgsUID types.UID) (sets.Set[string], error) {\n+\tvss, err := dc.Resource(utils.SnapshotGVR).Namespace(vgsNamespace).List(ctx, metav1.ListOptions{})\n+\tif err != nil {\n+\t\treturn nil, err\n+\t}\n+\n+\tcontentNamesSet := sets.New[string]()\n+\tfor _, vs := range vss.Items {\n+\t\tfor _, owner := range vs.GetOwnerReferences() {\n+\t\t\tif owner.Kind == \"VolumeGroupSnapshot\" && owner.UID == vgsUID {\n+\t\t\t\tif status, ok := vs.Object[\"status\"].(map[string]interface{}); ok {\n+\t\t\t\t\tif cName, ok := status[\"boundVolumeSnapshotContentName\"].(string); ok && cName != \"\" {\n+\t\t\t\t\t\tcontentNamesSet.Insert(cName)\n+\t\t\t\t\t}\n+\t\t\t\t}\n+\t\t\t}\n+\t\t}\n+\t}\n+\treturn contentNamesSet, nil\n+}\n+\n+// cleanupRetainedVolumeSnapshotContents forcibly deletes VolumeSnapshotContents with Retain policy\n+func (r *VolumeGroupSnapshotResource) cleanupRetainedVolumeSnapshotContents(ctx context.Context, dc dynamic.Interface, contentNames sets.Set[string], timeouts *framework.TimeoutContext) {\n+\t// Update deletion policy and delete each VolumeSnapshotContent\n+\tfor _, contentName := range contentNames.UnsortedList() {\n+\t\tvsc, err := dc.Resource(utils.SnapshotContentGVR).Get(ctx, contentName, metav1.GetOptions{})\n+\t\tif err != nil {\n+\t\t\tif !apierrors.IsNotFound(err) {\n+\t\t\t\tframework.Logf(\"Warning: failed to get VolumeSnapshotContent %q: %v\", contentName, err)\n+\t\t\t}\n+\t\t\tcontinue\n+\t\t}\n+\n+\t\t// Update deletion policy to Delete\n+\t\tvscSpec := vsc.Object[\"spec\"].(map[string]interface{})\n+\t\tvscSpec[\"deletionPolicy\"] = \"Delete\"\n+\t\t_, err = dc.Resource(utils.SnapshotContentGVR).Update(ctx, vsc, metav1.UpdateOptions{})\n+\t\tif err != nil && !apierrors.IsNotFound(err) {\n+\t\t\tframework.Logf(\"Warning: failed to update VolumeSnapshotContent %q deletion policy: %v\", contentName, err)\n+\t\t}\n+\n+\t\t// Delete VolumeSnapshotContent\n+\t\terr = dc.Resource(utils.SnapshotContentGVR).Delete(ctx, contentName, metav1.DeleteOptions{})\n+\t\tif err != nil && !apierrors.IsNotFound(err) {\n+\t\t\tframework.Logf(\"Warning: failed to delete VolumeSnapshotContent %q: %v\", contentName, err)", "@@ -141,26 +141,19 @@ func (r *VolumeGroupSnapshotResource) getVolumeSnapshotContentNames(ctx context.\n func (r *VolumeGroupSnapshotResource) cleanupRetainedVolumeSnapshotContents(ctx context.Context, dc dynamic.Interface, contentNames sets.Set[string], timeouts *framework.TimeoutContext) {\n \t// Update deletion policy and delete each VolumeSnapshotContent\n \tfor _, contentName := range contentNames.UnsortedList() {\n+\t\t// Patch deletion policy to Delete\n+\t\tpatchData := []byte(`{\"spec\":{\"deletionPolicy\":\"Delete\"}}`)\n+\t\t_, err := dc.Resource(utils.SnapshotContentGVR).Patch(ctx, contentName, types.MergePatchType, patchData, metav1.PatchOptions{})\n \t\tif err != nil {\n+\t\t\tframework.Failf(\"Failed to patch VolumeSnapshotContent %q deletion policy: %v\", contentName, err)\n+\t\t\treturn\n \t\t}\n \n \t\t// Delete VolumeSnapshotContent\n \t\terr = dc.Resource(utils.SnapshotContentGVR).Delete(ctx, contentName, metav1.DeleteOptions{})\n+\t\tif err != nil {\n+\t\t\tframework.Failf(\"Failed to delete VolumeSnapshotContent %q: %v\", contentName, err)\n+\t\t\treturn\n \t\t}\n \t}\n \n@@ -168,7 +161,8 @@ func (r *VolumeGroupSnapshotResource) cleanupRetainedVolumeSnapshotContents(ctx\n \tframework.Logf(\"Waiting for VolumeSnapshotContents to be deleted\")\n \tfor _, contentName := range contentNames.UnsortedList() {\n \t\tif err := utils.WaitForGVRDeletion(ctx, dc, utils.SnapshotContentGVR, contentName, framework.Poll, timeouts.SnapshotDelete); err != nil {\n+\t\t\tframework.Failf(\"VolumeSnapshotContent %q was not fully deleted: %v\", contentName, err)\n+\t\t\treturn\n \t\t}\n \t}\n }"]
 semgrep_asks = 1
+
+[[rule]]
+id = "go-signature-unsorted-slice"
+tier = "info"
+title = "Sort unordered slice elements before computing signatures or cache keys"
+look_for = "a signature, fingerprint, or cache key is computed from a slice whose elements have no defined ordering without sorting them first, so semantically equivalent objects with different slice order produce different keys."
+stack = "go"
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/135231#discussion_r2507584328", "fix" = "78110f9d516b9fce10df1641478266c76fcb844a"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/135231#discussion_r2507586259", "fix" = "b057bed55ec832625910993dd328bf69e5c81e6b"}]
+measured = {}
+trigger = ""
+question = "Does this hunk compute a signature, hash, or cache key from a slice without sorting its elements when their ordering is semantically insignificant?"
+examples = ["@@ -168,6 +169,29 @@ func (f *Fit) Name() string {\n \treturn Name\n }\n \n+func getResources(containers []v1.Container) any {\n+\tret := []any{}\n+\tfor _, c := range containers {", "@@ -170,10 +171,15 @@ func (f *Fit) Name() string {\n }\n \n func getResources(containers []v1.Container) any {\n+\tret := []v1.ResourceList{}\n \tfor _, c := range containers {\n+\t\tret = append(ret, c.Resources.Requests)\n \t}\n+\tsort.Slice(ret, func(i, j int) bool {\n+\t\tval1 := ret[i][v1.ResourceCPU]\n+\t\tval2 := ret[j][v1.ResourceCPU]\n+\t\treturn val1.Cmp(val2) <= 0\n+\t})\n \treturn ret\n }\n "]
+semgrep_asks = 1
+
+[[rule]]
+id = "go-short-circuit-side-effect"
+tier = "info"
+title = "Call functions with side effects outside short-circuit boolean expressions"
+look_for = "a function call that performs a mutation or side effect is evaluated as the right operand of a short-circuit operator such as || or && with an accumulator variable, causing subsequent invocations to be skipped once the condition short-circuits."
+stack = "go"
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/135160#discussion_r2661365921", "fix" = "5950218a702719a099023fb5781c618fb9fc004d"}]
+measured = {}
+trigger = ""
+question = "Does this hunk update a boolean accumulator using a short-circuit operator (|| or &&) with a function call on the right-hand side that has side effects?"
+examples = ["@@ -69,10 +69,14 @@ func (psuc *PodStatusPatchCall) UID() types.UID {\n }\n \n // syncStatus syncs the given status with condition and nominatingInfo. It returns true if anything was actually updated.\n-func syncStatus(status *v1.PodStatus, condition *v1.PodCondition, nominatingInfo *fwk.NominatingInfo) bool {\n+func syncStatus(status *v1.PodStatus, condition []*v1.PodCondition, nominatingInfo *fwk.NominatingInfo) bool {\n \tnnnNeedsUpdate := nominatingInfo.Mode() == fwk.ModeOverride && status.NominatedNodeName != nominatingInfo.NominatedNodeName\n-\tif condition != nil {\n-\t\tif !podutil.UpdatePodCondition(status, condition) && !nnnNeedsUpdate {\n+\tif len(condition) > 0 {\n+\t\tupdated := false\n+\t\tfor _, cond := range condition {\n+\t\t\tupdated = updated || podutil.UpdatePodCondition(status, cond)", "@@ -72,11 +72,14 @@ func (psuc *PodStatusPatchCall) UID() types.UID {\n func syncStatus(status *v1.PodStatus, condition []*v1.PodCondition, nominatingInfo *fwk.NominatingInfo) bool {\n \tnnnNeedsUpdate := nominatingInfo.Mode() == fwk.ModeOverride && status.NominatedNodeName != nominatingInfo.NominatedNodeName\n \tif len(condition) > 0 {\n+\t\tanyUpdated := false\n \t\tfor _, cond := range condition {\n+\t\t\tupdated := podutil.UpdatePodCondition(status, cond)\n+\t\t\tif updated {\n+\t\t\t\tanyUpdated = true\n+\t\t\t}\n \t\t}\n+\t\tif !anyUpdated && !nnnNeedsUpdate {\n \t\t\treturn false\n \t\t}\n \t} else if !nnnNeedsUpdate {"]
+semgrep = "semgrep/learned/go/mined-go-short-circuit-side-effect.yaml"
+proposed = "warning"
+
+[[rule]]
+id = "go-boolean-parameter"
+tier = "info"
+title = "Prefer separate methods over a boolean parameter that switches behavior"
+look_for = "a function or method adds a bool parameter that selects between two distinct behaviors, so call sites pass an unlabelled true/false that is easy to get wrong."
+stack = "go"
+evidence = [{"url" = "https://github.com/etcd-io/etcd/pull/10725#discussion_r283981471", "fix" = "2b76200f702b838c4a21f51ccd64df945ca1095f"}, {"url" = "https://github.com/etcd-io/etcd/pull/10725#discussion_r283981944", "fix" = "e1acf244c1e1a864107f0537e940b7db16fe36c4"}]
+measured = {}
+trigger = "bool"
+question = "Does this hunk add a boolean parameter that switches between two behaviors, instead of splitting them into separate named methods?"
+examples = ["@@ -20,29 +20,34 @@ import (\n \tpb \"go.etcd.io/etcd/v3/etcdserver/etcdserverpb\"\n \t\"go.etcd.io/etcd/v3/pkg/types\"\n \n+\t\"errors\"\n \t\"google.golang.org/grpc\"\n )\n \n type (\n-\tMember               pb.Member\n-\tMemberListResponse   pb.MemberListResponse\n-\tMemberAddResponse    pb.MemberAddResponse\n-\tMemberRemoveResponse pb.MemberRemoveResponse\n-\tMemberUpdateResponse pb.MemberUpdateResponse\n+\tMember                pb.Member\n+\tMemberListResponse    pb.MemberListResponse\n+\tMemberAddResponse     pb.MemberAddResponse\n+\tMemberRemoveResponse  pb.MemberRemoveResponse\n+\tMemberUpdateResponse  pb.MemberUpdateResponse\n+\tMemberPromoteResponse pb.MemberPromoteResponse\n )\n \n type Cluster interface {\n \t// MemberList lists the current cluster membership.\n \tMemberList(ctx context.Context) (*MemberListResponse, error)\n \n \t// MemberAdd adds a new member into the cluster.\n-\tMemberAdd(ctx context.Context, peerAddrs []string) (*MemberAddResponse, error)\n+\tMemberAdd(ctx context.Context, peerAddrs []string, isLearner bool) (*MemberAddResponse, error)", "@@ -38,7 +38,10 @@ type Cluster interface {\n \tMemberList(ctx context.Context) (*MemberListResponse, error)\n \n \t// MemberAdd adds a new member into the cluster.\n+\tMemberAdd(ctx context.Context, peerAddrs []string) (*MemberAddResponse, error)\n+\n+\t// MemberAddAsLearner adds a new learner member into the cluster.\n+\tMemberAddAsLearner(ctx context.Context, peerAddrs []string) (*MemberAddResponse, error)\n \n \t// MemberRemove removes an existing member from the cluster.\n \tMemberRemove(ctx context.Context, id uint64) (*MemberRemoveResponse, error)"]
+semgrep_asks = 1
+semgrep = "semgrep/learned/go/mined-go-boolean-parameter.yaml"
+
+[[rule]]
+id = "go-full-slice-expression"
+tier = "info"
+title = "Use a three-index slice expression when truncating a retained slice"
+look_for = "a slice that will be returned or retained is truncated with a two-index slice expression, keeping the backing array's excess capacity alive instead of using the three-index form."
+stack = "go"
+evidence = [{"url" = "https://github.com/etcd-io/etcd/pull/11888#discussion_r425353679", "fix" = "b68eea236e729a662e359ba805bbeb2a71ba41c1"}]
+measured = {}
+trigger = ""
+question = "Does this hunk truncate a slice with a two-index expression (s[:n]) and then return or retain it, keeping the excess capacity alive instead of using s[:n:n]?"
+examples = ["@@ -531,6 +531,63 @@ func (w *WAL) ReadAll() (metadata []byte, state raftpb.HardState, ents []raftpb.\n \treturn metadata, state, ents, err\n }\n \n+// ValidSnapshotEntries returns all the valid snapshot entries in the wal logs in the given directory.\n+// Snapshot entries are valid if their index is less than or equal to the most recent committed hardstate.\n+func ValidSnapshotEntries(lg *zap.Logger, walDir string) ([]walpb.Snapshot, error) {\n+\tvar snaps []walpb.Snapshot\n+\tvar state raftpb.HardState\n+\tvar err error\n+\n+\trec := &walpb.Record{}\n+\tnames, err := readWALNames(lg, walDir)\n+\tif err != nil {\n+\t\treturn nil, err\n+\t}\n+\n+\t// open wal files in read mode, so that there is no conflict\n+\t// when the same WAL is opened elsewhere in write mode\n+\trs, _, closer, err := openWALFiles(lg, walDir, names, 0, false)\n+\tif err != nil {\n+\t\treturn nil, err\n+\t}\n+\tdefer func() {\n+\t\tif closer != nil {\n+\t\t\tcloser()\n+\t\t}\n+\t}()\n+\n+\t// create a new decoder from the readers on the WAL files\n+\tdecoder := newDecoder(rs...)\n+\n+\tfor err = decoder.decode(rec); err == nil; err = decoder.decode(rec) {\n+\t\tswitch rec.Type {\n+\t\tcase snapshotType:\n+\t\t\tvar loadedSnap walpb.Snapshot\n+\t\t\tpbutil.MustUnmarshal(&loadedSnap, rec.Data)\n+\t\t\tsnaps = append(snaps, loadedSnap)\n+\t\tcase stateType:\n+\t\t\tstate = mustUnmarshalState(rec.Data)\n+\t\t}\n+\t}\n+\t// We do not have to read out all the WAL entries\n+\t// as the decoder is opened in read mode.\n+\tif err != io.EOF && err != io.ErrUnexpectedEOF {\n+\t\treturn nil, err\n+\t}\n+\n+\t// filter out any snaps that are newer than the committed hardstate\n+\tn := 0\n+\tfor _, s := range snaps {\n+\t\tif s.Index <= state.Commit {\n+\t\t\tsnaps[n] = s\n+\t\t\tn++\n+\t\t}\n+\t}\n+\tsnaps = snaps[:n]", "@@ -583,7 +583,7 @@ func ValidSnapshotEntries(lg *zap.Logger, walDir string) ([]walpb.Snapshot, erro\n \t\t\tn++\n \t\t}\n \t}\n+\tsnaps = snaps[:n:n]\n \n \treturn snaps, nil\n }"]
+semgrep = "semgrep/learned/go/mined-go-full-slice-expression.yaml"
+
+[[rule]]
+id = "go-unlock-before-read"
+tier = "info"
+title = "Unlock the mutex only after all reads of the protected fields finish"
+look_for = "a mutex is unlocked before every read of the fields it protects has completed, so the remaining field reads happen outside the lock and race with concurrent writers."
+stack = "go"
+evidence = [{"url" = "https://github.com/etcd-io/etcd/pull/9562#discussion_r180841908", "fix" = "10bf0283be6f22022e6303322d9b0936d26c722d"}]
+measured = {}
+trigger = "Unlock"
+question = "Does this hunk call Unlock and then still read from fields that the mutex was protecting, so those reads race?"
+examples = ["@@ -74,10 +74,10 @@ type serverStats struct {\n func (ss *ServerStats) JSON() []byte {\n \tss.Lock()\n \tstats := ss.serverStats\n-\tss.Unlock()\n-\tstats.LeaderInfo.Uptime = time.Since(stats.LeaderInfo.StartTime).String()\n \tstats.SendingPkgRate, stats.SendingBandwidthRate = stats.sendRateQueue.Rate()\n \tstats.RecvingPkgRate, stats.RecvingBandwidthRate = stats.recvRateQueue.Rate()\n+\tss.Unlock()\n+\tstats.LeaderInfo.Uptime = time.Since(stats.LeaderInfo.StartTime).String()", "@@ -76,8 +76,8 @@ func (ss *ServerStats) JSON() []byte {\n \tstats := ss.serverStats\n \tstats.SendingPkgRate, stats.SendingBandwidthRate = stats.sendRateQueue.Rate()\n \tstats.RecvingPkgRate, stats.RecvingBandwidthRate = stats.recvRateQueue.Rate()\n \tstats.LeaderInfo.Uptime = time.Since(stats.LeaderInfo.StartTime).String()\n+\tss.Unlock()\n \tb, err := json.Marshal(stats)\n \t// TODO(jonboulle): appropriate error handling?\n \tif err != nil {"]
+semgrep_asks = 1
+proposed = "warning"
+
+[[rule]]
+id = "go-channel-broadcast-close"
+tier = "info"
+title = "Broadcast a change by closing the channel, not sending one value"
+look_for = "a notification meant to wake all waiters is delivered as a single non-blocking send on a channel, which wakes only one receiver, instead of closing the channel to broadcast."
+stack = "go"
+evidence = [{"url" = "https://github.com/etcd-io/etcd/pull/10094#discussion_r217830161", "fix" = "c15fb607f6b5c5d0b7f817065f0b3e61325e0655"}]
+measured = {}
+trigger = "select"
+question = "Is this change notification a single non-blocking send that wakes only one waiter, when it should close the channel to broadcast to all?"
+examples = ["@@ -938,7 +941,12 @@ func (s *EtcdServer) run() {\n \t\t\t\t\ts.compactor.Resume()\n \t\t\t\t}\n \t\t\t}\n-\n+\t\t\tif newLeader {\n+\t\t\t\tselect {\n+\t\t\t\tcase s.leaderChanged <- struct{}{}:", "@@ -942,10 +943,11 @@ func (s *EtcdServer) run() {\n \t\t\t\t}\n \t\t\t}\n \t\t\tif newLeader {\n+\t\t\t\ts.leaderChangedMu.Lock()\n+\t\t\t\tlc := s.leaderChanged\n+\t\t\t\ts.leaderChanged = make(chan struct{})\n+\t\t\t\ts.leaderChangedMu.Unlock()\n+\t\t\t\tclose(lc)\n \t\t\t}\n \t\t\t// TODO: remove the nil checking\n \t\t\t// current test utility does not provide the stats"]
+semgrep = "semgrep/learned/go/mined-go-channel-broadcast-close.yaml"
+
+[[rule]]
+id = "go-loop-invariant"
+tier = "info"
+title = "Hoist computations that do not depend on the loop variable out of the loop"
+look_for = "a value or sub-result that does not change across iterations is recomputed inside the loop body, so the same work repeats for every iteration."
+stack = "go"
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/134216#discussion_r2436361212", "fix" = "778ff5d5ab472371be998648c33746916a2ccf9b"}]
+measured = {}
+trigger = "for"
+question = "Is a value computed inside this loop identical on every iteration, so it should be hoisted before the loop?"
+examples = ["@@ -1039,37 +1039,58 @@ func (r *crdHandler) getOrCreateServingInfoFor(uid types.UID, name string) (*crd\n \n \t\tscaleScopes[v.Name] = &scaleScope\n \n-\t\t// override status subresource values\n-\t\t// shallow copy\n+\t\tif v.Deprecated {\n+\t\t\tdeprecated[v.Name] = true\n+\t\t\tif v.DeprecationWarning != nil {\n+\t\t\t\twarnings[v.Name] = append(warnings[v.Name], *v.DeprecationWarning)\n+\t\t\t} else {\n+\t\t\t\twarnings[v.Name] = append(warnings[v.Name], defaultDeprecationWarning(v.Name, crd.Spec))\n+\t\t\t}\n+\t\t}\n+\t}\n+\n+\t// override status subresource values\n+\t// shallow copy\n+\t// resetField write all version information\n+\tfor _, v := range crd.Spec.Versions {\n+\t\tclusterScoped := crd.Spec.Scope == apiextensionsv1.ClusterScoped\n+\t\t// Do not construct storage if version is neither served nor stored\n+\t\tif !v.Storage && !v.Served {\n+\t\t\tcontinue\n+\t\t}\n \t\tstatusScope := *requestScopes[v.Name]\n \t\tstatusScope.Subresource = \"status\"\n \t\tstatusScope.Namer = handlers.ContextBasedNaming{\n \t\t\tNamer:         meta.NewAccessor(),\n \t\t\tClusterScoped: clusterScoped,\n \t\t}\n \n+\t\tsubresources, err := apiextensionshelpers.GetSubresourcesForVersion(crd, v.Name)\n+\t\tif err != nil {\n+\t\t\tutilruntime.HandleError(err)\n+\t\t\treturn nil, fmt.Errorf(\"the server could not properly serve the CR subresources\")\n+\t\t}\n \t\tif subresources != nil && subresources.Status != nil {\n-\t\t\tresetFields := storages[v.Name].Status.GetResetFields()\n+\t\t\tvar statusResetFields = make(map[fieldpath.APIVersion]*fieldpath.Set)\n+\t\t\tfor _, value := range crd.Spec.Versions {", "@@ -1049,49 +1049,10 @@ func (r *crdHandler) getOrCreateServingInfoFor(uid types.UID, name string) (*crd\n \t\t}\n \t}\n \n+\tstatusResetFields := getStatusResetFields(crd, storages)\n+\tstatusScopes, err = setStatusScope(crd, requestScopes, typeConverter, statusResetFields, statusScopes)\n+\tif err != nil {\n+\t\treturn nil, err\n \t}\n \n \tret := &crdInfo{"]
+semgrep_asks = 1
+
+[[rule]]
+id = "go-duplicate-getter-call"
+tier = "info"
+title = "Call a lock-acquiring or I/O getter once and reuse its result"
+look_for = "a method that acquires a lock or performs I/O is called more than once for the same value, instead of storing its result once and reusing it."
+stack = "go"
+evidence = [{"url" = "https://github.com/etcd-io/etcd/pull/10523#discussion_r293034909", "fix" = "55066ebdc0f0a4957b2e1d5f949cd890d7bff749"}]
+measured = {}
+trigger = ""
+question = "Does this hunk call the same lock-acquiring or I/O getter more than once for a value that has not changed, instead of caching the result?"
+examples = ["@@ -493,6 +518,7 @@ func (b *backend) begin(write bool) *bolt.Tx {\n \tdb := tx.DB()\n \tatomic.StoreInt64(&b.size, size)\n \tatomic.StoreInt64(&b.sizeInUse, size-(int64(db.Stats().FreePageN)*int64(db.Info().PageSize)))", "@@ -516,9 +517,10 @@ func (b *backend) begin(write bool) *bolt.Tx {\n \n \tsize := tx.Size()\n \tdb := tx.DB()\n+\tstats := db.Stats()\n \tatomic.StoreInt64(&b.size, size)\n+\tatomic.StoreInt64(&b.sizeInUse, size-(int64(stats.FreePageN)*int64(db.Info().PageSize)))\n+\tatomic.StoreInt64(&b.openReadTxN, int64(stats.OpenTxN))\n \n \treturn tx\n }"]
+semgrep_asks = 1
+
+[[rule]]
+id = "go-path-normalization"
+tier = "info"
+title = "Normalize the URL path before matching or serving files"
+look_for = "a path matcher or file server compares a raw, unnormalized URL path where an encoded separator can bypass the matcher, instead of the normalized path."
+stack = "go"
+evidence = [{"url" = "https://github.com/caddyserver/caddy/pull/8379#discussion_r4505999548", "fix" = "51deb7be2b8dfae4f8c501c12836adf19cb6d666"}]
+measured = {}
+trigger = "Path"
+question = "Does this hunk match or serve based on the raw URL path instead of the normalized path, letting encoded separators bypass the matcher?"
+examples = ["@@ -427,6 +432,18 @@ func (fsrv *FileServer) ServeHTTP(w http.ResponseWriter, r *http.Request, next c\n \t\t}\n \t}\n \n+\t// a trailing slash denotes a directory: path matchers don't see \"/file/\"\n+\t// as \"/file\", so serving the file here would bypass them\n+\tif !implicitIndexFile && strings.HasSuffix(r.URL.Path, \"/\") {", "@@ -434,7 +434,7 @@ func (fsrv *FileServer) ServeHTTP(w http.ResponseWriter, r *http.Request, next c\n \n \t// a trailing slash denotes a directory: path matchers don't see \"/file/\"\n \t// as \"/file\", so serving the file here would bypass them\n+\tif !implicitIndexFile && strings.HasSuffix(caddyhttp.NormalizedPath(r.URL.Path, false), \"/\") {\n \t\tif c := fsrv.logger.Check(zapcore.DebugLevel, \"path with trailing slash is not a directory\"); c != nil {\n \t\t\tc.Write(\n \t\t\t\tzap.String(\"request_path\", r.URL.Path),"]
+semgrep_asks = 1
+semgrep_broad = 4
+proposed = "warning"
+
+[[rule]]
+id = "go-loop-first-match-authoritative"
+tier = "info"
+title = "Do not let the first matching entry in a loop be authoritative over later entries"
+look_for = "a loop over permission or configuration entries returns or continues on the first entry that matches a key, so later entries with the same key are never considered."
+stack = "go"
+evidence = [{"url" = "https://github.com/caddyserver/caddy/pull/8317#discussion_r4435020108", "fix" = "9022845c2ba4fe5fd0ac3ef24a84574d95fc1fc6"}]
+measured = {}
+trigger = "continue|return"
+question = "Does an early return or continue inside this loop make the first matching entry authoritative, preventing later entries with the same key from being checked?"
+examples = ["@@ -712,15 +709,29 @@ func (remote RemoteAdmin) enforceAccessControls(r *http.Request) error {\n \t\t\t\t\t\t\t}\n \t\t\t\t\t\t}\n \t\t\t\t\t\tif !pathFound {\n-\t\t\t\t\t\t\treturn APIError{\n-\t\t\t\t\t\t\t\tHTTPStatus: http.StatusForbidden,\n-\t\t\t\t\t\t\t\tMessage:    \"not authorized to access this path\",\n-\t\t\t\t\t\t\t}\n+\t\t\t\t\t\t\tcontinue\n+\t\t\t\t\t\t}\n+\t\t\t\t\t\tpathAllowedSomewhere = true\n+\n+\t\t\t\t\t\t// verify method\n+\t\t\t\t\t\tif accessPerm.Methods == nil || slices.Contains(accessPerm.Methods, r.Method) {\n+\t\t\t\t\t\t\t// public key authorized, method and path allowed\n+\t\t\t\t\t\t\treturn nil\n \t\t\t\t\t\t}\n \t\t\t\t\t}\n \n-\t\t\t\t\t// public key authorized, method and path allowed\n-\t\t\t\t\treturn nil\n+\t\t\t\t\t// no permission entry allows this request; if the path\n+\t\t\t\t\t// is allowed by some entry, the method is what's missing\n+\t\t\t\t\tif pathAllowedSomewhere {\n+\t\t\t\t\t\treturn APIError{", "@@ -720,23 +724,29 @@ func (remote RemoteAdmin) enforceAccessControls(r *http.Request) error {\n \t\t\t\t\t\t}\n \t\t\t\t\t}\n \n+\t\t\t\t\t// this entry does not permit the request; other entries\n+\t\t\t\t\t// containing the same key may\n+\t\t\t\t\tbreak\n \t\t\t\t}\n \t\t\t}\n \t\t}\n \t}\n \n+\tif keyRecognized {\n+\t\t// no entry allows this request; if the path is allowed by\n+\t\t// some entry, the method is what's missing\n+\t\tif pathAllowedSomewhere {\n+\t\t\treturn APIError{\n+\t\t\t\tHTTPStatus: http.StatusForbidden,\n+\t\t\t\tMessage:    \"not authorized to use this method\",\n+\t\t\t}\n+\t\t}\n+\t\treturn APIError{\n+\t\t\tHTTPStatus: http.StatusForbidden,\n+\t\t\tMessage:    \"not authorized to access this path\",\n+\t\t}\n+\t}\n+\n \t// in theory, this should never happen; with an unverified chain, the TLS server\n \t// should not accept the connection in the first place, and the acceptable cert\n \t// pool is configured using the same list of public keys we verify against"]
+semgrep_asks = 1
+proposed = "warning"
+
+[[rule]]
+id = "go-batch-deadline"
+tier = "info"
+title = "Use one deadline for the whole batch, not one per item"
+look_for = "a timeout or write deadline is set per item inside a loop, so the total time scales with the number of items instead of being bounded once for the whole batch."
+stack = "go"
+evidence = [{"url" = "https://github.com/caddyserver/caddy/pull/8309#discussion_r4433539089", "fix" = "8bba776c502777978b86cb33f8b5eef3327fc8d6"}, {"url" = "https://github.com/caddyserver/caddy/pull/8309#discussion_r4477861971", "fix" = "bcd133c223643dbea97e667c036cd8d92a87106d"}]
+measured = {}
+trigger = "deadline|time.Now|timeout"
+question = "Does this change set a timeout or write deadline per item in a batch instead of bounding the entire batch with one deadline?"
+examples = ["@@ -773,12 +837,14 @@ func (ts *tunnelTracker) closeConnectionsForUpstream(addr string) error {\n \tif !ts.stopped {\n \t\treturn nil\n \t}\n+\t// One absolute deadline for the whole batch; see closeAttachedConnections.\n+\tdeadline := time.Now().Add(ts.closeWriteTimeout)", "@@ -830,15 +830,15 @@ func isWebsocket(r *http.Request) bool {\n \n // closeConnectionsForUpstream closes detached connections to the given\n // upstream on stopped trackers. Attached connections keep their close delay.\n+// Graceful closes share the given deadline so that one upstream removal is\n+// bounded across every tracker it notifies.\n+func (ts *tunnelTracker) closeConnectionsForUpstream(addr string, deadline time.Time) error {\n \tvar err error\n \tts.mu.Lock()\n \tdefer ts.mu.Unlock()\n \tif !ts.stopped {\n \t\treturn nil\n \t}\n \tfor _, oc := range ts.connections {\n \t\tif !oc.detached || oc.upstream != addr {\n \t\t\tcontinue"]
+semgrep_asks = 1
+semgrep = "semgrep/learned/go/mined-go-batch-deadline.yaml"
+
+[[rule]]
+id = "go-context-param-unused"
+tier = "info"
+title = "Do not add a context parameter the function never uses"
+look_for = "a function or WithContext variant declares a context.Context parameter that is never used for cancellation, deadlines, or passed to any call, and a context-free caller is forced to pass context.Background()."
+stack = "go"
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/134208#discussion_r2371254283", "fix" = "56eb9a1a960cd6f841d709cb3f8c06bb4ff62504"}, {"url" = "https://github.com/kubernetes/kubernetes/pull/134208#discussion_r2371259077", "fix" = "56eb9a1a960cd6f841d709cb3f8c06bb4ff62504"}]
+measured = {}
+trigger = "context"
+question = "Does this hunk introduce or route through a context parameter that the function ignores, forcing callers to pass a background context for no effect?"
+examples = ["@@ -146,7 +146,7 @@ func (b *URLBackoff) CalculateBackoffWithContext(ctx context.Context, actualURL\n }\n \n func (b *URLBackoff) Sleep(d time.Duration) {\n-\tb.Backoff.Clock.Sleep(d)\n+\tb.SleepWithContext(context.Background(), d)", "@@ -136,17 +136,17 @@ func (b *URLBackoff) UpdateBackoffWithContext(ctx context.Context, actualURL *ur\n // CalculateBackoff takes a url and back's off exponentially,\n // based on its knowledge of existing failures.\n func (b *URLBackoff) CalculateBackoff(actualURL *url.URL) time.Duration {\n+\treturn b.Backoff.Get(b.baseUrlKey(actualURL))\n }\n \n // CalculateBackoffWithContext takes a url and back's off exponentially,\n // based on its knowledge of existing failures.\n+func (b *URLBackoff) CalculateBackoffWithContext(_ context.Context, actualURL *url.URL) time.Duration {\n+\treturn b.CalculateBackoff(actualURL)\n }\n \n func (b *URLBackoff) Sleep(d time.Duration) {\n+\tb.Backoff.Clock.Sleep(d)\n }\n \n func (b *URLBackoff) SleepWithContext(ctx context.Context, d time.Duration) {"]
+semgrep_asks = 1
+semgrep = "semgrep/learned/go/mined-go-context-param-unused.yaml"
+
+[[rule]]
+id = "go-observed-generation"
+tier = "info"
+title = "Set observedGeneration from the object's current generation, not zero"
+look_for = "a status condition's observedGeneration is set to zero or copied from a previous condition instead of the object's current metadata.generation, so the staleness check is defeated."
+stack = "go"
+evidence = [{"url" = "https://github.com/cilium/cilium/pull/37486#discussion_r1959065605", "fix" = "c9ed92f47184e0a393eb3c0af0e7ac080b6fe731"}]
+measured = {}
+trigger = "ObservedGeneration"
+question = "Does this hunk set observedGeneration to 0 or a stale value instead of the object's current metadata.generation?"
+examples = ["@@ -140,11 +155,79 @@ func NewStatusReconciler(in StatusReconcilerIn) StatusReconcilerOut {\n \t\t}\n \t}))\n \n+\tin.Job.Add(job.OneShot(\"bgp-reconcile-error-statedb-tracker\", func(ctx context.Context, health cell.Health) error {\n+\t\tr.Logger.Debug(\"StateDB reconcile-error tracker running\")\n+\t\tobservable := statedb.Observable[*tables.BGPReconcileError](in.DB, in.ReconcileErrorTable)\n+\t\tch := stream.ToChannel[statedb.Change[*tables.BGPReconcileError]](ctx, observable)\n+\n+\t\tfor range ch {\n+\t\t\tif err := r.updateErrorConditions(); err != nil {\n+\t\t\t\tr.Logger.WithError(err).Error(\"Failed to update error conditions\")\n+\t\t\t}\n+\t\t}\n+\t\treturn nil\n+\t}))\n+\n \treturn StatusReconcilerOut{\n \t\tReconciler: r,\n \t}\n }\n \n+func (r *StatusReconciler) updateErrorConditions() error {\n+\tr.Lock()\n+\tdefer r.Unlock()\n+\n+\tvar instanceErrors []tables.BGPReconcileError\n+\titer := r.ReconcileErrorTable.All(r.DB.ReadTxn())\n+\tfor errObj := range iter {\n+\t\tinstanceErrors = append(instanceErrors, *errObj)\n+\t}\n+\n+\t// sort instance errors by instance name and then by error ID\n+\tsort.Slice(instanceErrors, func(i, j int) bool {\n+\t\tif strings.Compare(instanceErrors[i].Instance, instanceErrors[j].Instance) == 0 {\n+\t\t\treturn instanceErrors[i].ErrorID < instanceErrors[j].ErrorID\n+\t\t}\n+\t\treturn strings.Compare(instanceErrors[i].Instance, instanceErrors[j].Instance) < 0\n+\t})\n+\n+\t// combine all errors into a single message\n+\tvar message strings.Builder\n+\tfor _, errObj := range instanceErrors {\n+\t\t// maximum length of message can be 32*1024\n+\t\tif message.Len()+len(errObj.String()) >= MaxConditionsMessageLen {\n+\t\t\tbreak\n+\t\t}\n+\t\tmessage.WriteString(fmt.Sprintf(\"%s: %s\\n\", errObj.Instance, errObj.Error))\n+\t}\n+\n+\t// get prev observedGeneration\n+\tobservedGeneration := int64(0)\n+\tfor _, cond := range r.desiredStatus.Conditions {\n+\t\tif cond.Type == v2alpha1.BGPInstanceConditionReconcileError {\n+\t\t\tobservedGeneration = cond.ObservedGeneration\n+\t\t\tbreak\n+\t\t}\n+\t}", "@@ -201,19 +220,10 @@ func (r *StatusReconciler) updateErrorConditions() error {\n \t\tmessage.WriteString(fmt.Sprintf(\"%s: %s\\n\", errObj.Instance, errObj.Error))\n \t}\n \n \tcond := metav1.Condition{\n \t\tType:               v2alpha1.BGPInstanceConditionReconcileError,\n \t\tStatus:             metav1.ConditionFalse,\n+\t\tObservedGeneration: bgpNodeConfig.GetGeneration(),\n \t\tReason:             \"BGPReconcileError\",\n \t}\n "]
+semgrep_asks = 1
+
+[[rule]]
+id = "go-method-not-allowed"
+tier = "info"
+title = "Return Method Not Allowed for unsupported HTTP methods instead of Forbidden"
+look_for = "an HTTP handler rejects an unsupported request method with 403 Forbidden instead of 405 Method Not Allowed."
+stack = "go"
+evidence = [{"url" = "https://github.com/goharbor/harbor/pull/12006#discussion_r434049206", "fix" = "fb3f06cbce9af794ff8e807e740bde23ec1b22c0"}, {"url" = "https://github.com/goharbor/harbor/pull/12006#discussion_r434051248", "fix" = "fb3f06cbce9af794ff8e807e740bde23ec1b22c0"}]
+measured = {}
+trigger = "HandleForbidden|StatusForbidden|Forbidden"
+question = "Does this handler reject an unsupported HTTP request method with Forbidden instead of Method Not Allowed?"
+examples = ["@@ -0,0 +1,42 @@\n+package blob\n+\n+import (\n+\t\"errors\"\n+\t\"github.com/docker/distribution/registry/storage\"\n+\t\"github.com/goharbor/harbor/src/registryctl/api\"\n+\tregConf \"github.com/goharbor/harbor/src/registryctl/config/registry\"\n+\t\"github.com/gorilla/mux\"\n+\t\"net/http\"\n+)\n+\n+// NewHandler returns the handler to handler blob request\n+func NewHandler() http.Handler {\n+\treturn &handler{}\n+}\n+\n+type handler struct{}\n+\n+// ServeHTTP ...\n+func (h *handler) ServeHTTP(w http.ResponseWriter, req *http.Request) {\n+\tswitch req.Method {\n+\tcase http.MethodDelete:\n+\t\th.delete(w, req)\n+\tdefault:\n+\t\tapi.HandleForbidden(w)", "@@ -22,7 +23,7 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, req *http.Request) {\n \tcase http.MethodDelete:\n \t\th.delete(w, req)\n \tdefault:\n+\t\tapi.HandleNotMethodAllowed(w)\n \t}\n }\n "]
+semgrep = "semgrep/learned/go/mined-go-method-not-allowed.yaml"
+
+[[rule]]
+id = "go-float-to-int-truncation"
+tier = "info"
+title = "Round scaled values up instead of truncating a float to an integer"
+look_for = "a value scaled by a factor is converted from float to an integer type with a plain cast, truncating toward zero and rounding small or fractional results down (possibly to zero), instead of using math.Ceil or math.Round"
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/26514#discussion_r4587557006", "fix" = "b9146777d6ea23c6d94ce52c75b556be44d51f2f"}]
+measured = {}
+trigger = "float64|uint64|factor"
+question = "Does this line convert a scaled floating-point value to an integer with a truncating cast, rounding small results down toward zero?"
+semgrep_asks = 1
+semgrep = "semgrep/learned/go/mined-go-float-to-int-truncation.yaml"
+proposed = "warning"
+
+[[rule]]
+id = "go-retry-no-backoff"
+tier = "info"
+title = "Back off between retries so transient bursts do not exhaust them"
+look_for = "a retry loop re-runs a failed attempt immediately with no delay or backoff between attempts, so a burst of transient failures exhausts every retry at once"
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/26191#discussion_r4480899658", "fix" = "0efc38b62bc260e1e8be7284cfb0adf51304a3b2"}]
+measured = {}
+trigger = "retry|retries|maxRetries|attempts|backoff"
+question = "Does this retry loop run a failed attempt again immediately with no backoff between attempts?"
+semgrep_asks = 1
+
+[[rule]]
+id = "go-silent-field-fallback"
+tier = "info"
+title = "Do not silently fall back to another field when the intended field is nil"
+look_for = "an accessor falls back to a different field or default when the intended field is nil, silently using the wrong resource instead of returning an error"
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/26373#discussion_r4523471322", "fix" = "e9fcf81571391fa8e3b7cc0be0cc42d3ccdad8b2"}]
+measured = {}
+trigger = "dataObjectBucket|dataBucket|bucket"
+question = "Does this accessor silently fall back to a different field or default when the intended field is nil, instead of returning an error?"
+semgrep_asks = 1
+proposed = "warning"
+
+[[rule]]
+id = "go-metric-missing-increment"
+tier = "info"
+title = "Increment a failure metric on every path that returns the failure"
+look_for = "a counter that records failures (or another outcome) is not incremented on a path that returns that failure, so the metric undercounts"
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/26272#discussion_r4481239549", "fix" = "5008a4fd6dcc0b5fe5bf142a66e1e22bb07f3cfb"}]
+measured = {}
+trigger = "DropDuplicates|flushFailures|ErrFlushDropDuplicates"
+question = "Does this path return the failure without incrementing the metric that counts it?"
+semgrep_asks = 1
+semgrep = "semgrep/learned/go/mined-go-metric-missing-increment.yaml"
+
+[[rule]]
+id = "go-partial-group-inconsistency"
+tier = "info"
+title = "Error on a group whose all-or-none property holds for only some members"
+look_for = "code reads a property that must be all-or-none across a group and, when only some members have it, silently skips the ones that lack it instead of returning a corruption or inconsistency error"
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/26415#discussion_r4548763372", "fix" = "82c413087828385864fe853c42712d1639cdf3a3"}]
+measured = {}
+trigger = "entryOK|layout|errCorruptIndex"
+question = "Does this code silently skip members that lack a group-wide all-or-none property instead of erroring when only some members have it?"
+semgrep_asks = 1
+proposed = "warning"
+
+[[rule]]
+id = "go-uncancellable-operation"
+tier = "info"
+title = "Respect context cancellation instead of stripping it with WithoutCancel"
+look_for = "an operation that is safe to cancel wraps its context in context.WithoutCancel or otherwise ignores cancellation, so shutdown waits for it to finish instead of cancelling it"
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/26373#discussion_r4523444922", "fix" = "9b313468933862185bad5957aabc35acf409899e"}]
+measured = {}
+trigger = "dispatcher|RunCancellable|WithoutCancel"
+question = "Does this operation strip context cancellation so shutdown blocks until it completes instead of cancelling it?"
+semgrep_asks = 1
+
+[[rule]]
+id = "go-repanic-in-goroutine"
+tier = "info"
+title = "Log and return recovered panics instead of re-panicking and losing the stack"
+look_for = "a recovered panic from a goroutine is re-panicked on another goroutine, so the original stack trace is lost instead of logging the panic with its stack and returning an error"
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/26392#discussion_r4536974250", "fix" = "1b07f8afd9188573ffc3a299150c084f3de12c07"}]
+measured = {}
+trigger = "panicked|panic|recover"
+question = "Does this code re-panic a recovered panic on another goroutine, losing the original stack, instead of logging and returning an error?"
+semgrep_asks = 1
+
+[[rule]]
+id = "go-non-atomic-counter"
+tier = "info"
+title = "Use atomic types for counters shared across goroutines"
+look_for = "A counter or accumulator that is read and written from multiple goroutines is a plain int or *int instead of an atomic type, so concurrent access races."
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/25957#discussion_r4466525871", "fix" = "99c3f5db9b4afc9b15afe71783e9ad66e86602a2"}]
+measured = {}
+trigger = "atomic|count|race|goroutine|WaitGroup"
+question = "Does this hunk declare or use a plain int or *int counter that is shared across goroutines instead of an atomic type?"
+semgrep_asks = 1
+proposed = "warning"
+
+[[rule]]
+id = "go-swallowed-invariant-error"
+tier = "info"
+title = "Panic or propagate errors that indicate a caller bug instead of ignoring them"
+look_for = "An error return from a call that is documented to fail only on a caller-contract violation is discarded with a blank identifier, so an invariant breach is silent instead of panicking or propagating."
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/25858#discussion_r4400818961", "fix" = "12c1e80eb70488d89c109f6d35f2405736b6642e"}]
+measured = {}
+trigger = "error|panic|Append|ignore|err"
+question = "Does this hunk discard an error return with `_ =` from a call that can only fail on a caller-contract violation, instead of panicking or propagating it?"
+semgrep_asks = 1
+semgrep_broad = 11
+
+[[rule]]
+id = "go-missing-context-cancel-check"
+tier = "info"
+title = "Check ctx.Err() before reporting a generic failure to distinguish cancellation from an error"
+look_for = "A context-aware operation that returns not-ok or an error is mapped straight to a generic error or not-ok result without checking ctx.Err(), so a cancellation is reported as a real error."
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/25931#discussion_r4421887739", "fix" = "45123d70a7feea152db98f1b514890fc4e5e2a27"}]
+measured = {}
+trigger = ""
+question = "Does this hunk return a generic failure or error after a context-aware lookup or operation without first checking ctx.Err() to report cancellation separately?"
+semgrep_asks = 1
+semgrep = "semgrep/learned/go/mined-go-missing-context-cancel-check.yaml"
+
+[[rule]]
+id = "go-monotonic-value-not-enforced"
+tier = "info"
+title = "Reject decreases to a value that must only move forward"
+look_for = "A value that must be monotonic, such as a watermark, offset, version, or generation, is stored or updated without checking that the new value is not lower than the one already present, so a decrease silently overwrites it."
+stack = "go"
+evidence = [{"url" = "https://github.com/grafana/loki/pull/26167#discussion_r4454301372", "fix" = "1c8a15038c4d9b916e7f4491084e4f41a61d6f19"}]
+measured = {}
+trigger = "watermark|offset|version|generation|decrease"
+question = "Does this hunk store a watermark, offset, version, or generation without rejecting a new value lower than the one already stored?"
+semgrep_asks = 1
+semgrep = "semgrep/learned/go/mined-go-monotonic-value-not-enforced.yaml"
+
+[[rule]]
+id = "go-closure-outer-err-assign"
+tier = "info"
+title = "Declare closure error variables locally instead of reassigning outer error"
+look_for = "an error returned inside a closure or polling callback is assigned to an outer scope variable with `=` instead of declared locally with `:=`, mutating outer state or leaking an intermediate error."
+stack = "go"
+evidence = [{"url" = "https://github.com/kubernetes/kubernetes/pull/137338#discussion_r3052848744", "fix" = "0161794329e7221463a9c3a9fb0ea8724d2b548f"}]
+measured = {}
+trigger = "err"
+question = "Does the closure assign an error to an outer variable using `=` instead of declaring a local variable with `:=`?"
+examples = ["@@ -506,7 +507,16 @@ func TestNodeAuthorization(t *testing.T) {\n \t}\n \n \tt.Run(\"node1 can directly get pcr1\", func(t *testing.T) {\n-\t\t_, err := node1Client.CertificatesV1beta1().PodCertificateRequests(\"default\").Get(ctx, \"pcr1\", metav1.GetOptions{})\n+\t\t// Getting the PCR could fail if there is lag in the node authorizer graph population.\n+\t\t// Poll until it succeeds.\n+\t\terr = wait.PollUntilContextTimeout(ctx, 1*time.Second, 15*time.Second, true, func(ctx context.Context) (bool, error) {\n+\t\t\t_, err = node1Client.CertificatesV1beta1().PodCertificateRequests(\"default\").Get(ctx, \"pcr1\", metav1.GetOptions{})", "@@ -510,7 +510,7 @@ func TestNodeAuthorization(t *testing.T) {\n \t\t// Getting the PCR could fail if there is lag in the node authorizer graph population.\n \t\t// Poll until it succeeds.\n \t\terr = wait.PollUntilContextTimeout(ctx, 1*time.Second, 15*time.Second, true, func(ctx context.Context) (bool, error) {\n+\t\t\t_, err := node1Client.CertificatesV1beta1().PodCertificateRequests(\"default\").Get(ctx, \"pcr1\", metav1.GetOptions{})\n \t\t\tif err != nil {\n \t\t\t\tt.Logf(\"Get PodCertificateRequest default/pcr1 as node1 failed with error: %v, retrying...\", err)\n \t\t\t\treturn false, nil"]
+semgrep_asks = 1
+proposed = "warning"
 

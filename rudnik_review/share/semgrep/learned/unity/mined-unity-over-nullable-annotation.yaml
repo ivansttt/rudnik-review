@@ -1,0 +1,57 @@
+rules:
+  - id: unity-over-nullable-annotation
+    metadata: {"rule": "unity-over-nullable-annotation", "evidence": ["https://github.com/ppy/osu/pull/24409#discussion_r1278315491", "https://github.com/ppy/osu/pull/24409#discussion_r1278315799", "https://github.com/ppy/osu/pull/24409#discussion_r1278318426", "https://github.com/ppy/osu/pull/24409#discussion_r1278318529", "https://github.com/ppy/osu/pull/22430#discussion_r1088306304"]}
+    languages:
+      - csharp
+    message: Annotate members nullable only when they can actually be null
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern: |
+                  $RET $M(..., $T? $P, ...)
+                  {
+                    ...
+                    if ($P == null)
+                      return;
+                    ...
+                  }
+          - patterns:
+              - pattern: public $TYPE? $FIELD;
+              - pattern-inside: |
+                  class $C {
+                    ...
+                    [BackgroundDependencyLoader]
+                    $RET $LOAD(...) {
+                      ...
+                      $FIELD ??= $INIT;
+                      ...
+                    }
+                    ...
+                  }
+          - patterns:
+              - pattern: private $TYPE? $FIELD;
+              - pattern-inside: |
+                  class $C {
+                    ...
+                    $RET $M(...) {
+                      ...
+                      $FIELD?.$CALL1(...).$CALL2(...);
+                      ...
+                    }
+                    ...
+                  }
+          - patterns:
+              - pattern: private readonly $TYPE? $FIELD;
+              - pattern-inside: |
+                  class $C {
+                    ...
+                    $CTOR(..., $TYPE $PARAM = $DEFAULT, ...) {
+                      ...
+                      this.$FIELD = $PARAM;
+                      ...
+                    }
+                    ...
+                  }
+          - patterns:
+              - pattern: value ??= $E;

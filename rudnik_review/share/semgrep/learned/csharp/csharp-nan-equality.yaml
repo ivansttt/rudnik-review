@@ -1,0 +1,11 @@
+rules:
+  - id: csharp-nan-equality
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      NaN is unequal to everything, itself included, so `== $T.NaN` is always false (and `!=` always true); use $T.IsNaN.
+    pattern-either:
+      - pattern: $X == $T.NaN
+      - pattern: $X != $T.NaN
+      - pattern: $T.NaN == $X
+      - pattern: $T.NaN != $X

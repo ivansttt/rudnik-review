@@ -1,0 +1,10 @@
+rules:
+  - id: unity-inverted-null-guard
+    metadata: {"rule": "unity-inverted-null-guard", "evidence": ["https://github.com/ppy/osu/pull/38211#discussion_r3514593254"]}
+    languages: [csharp]
+    severity: WARNING
+    message: Inverted null guard; the field is assigned only when already non-null, so lazy initialization never runs.
+    patterns:
+      - pattern: |
+          if ($X != null)
+              $X = ...;

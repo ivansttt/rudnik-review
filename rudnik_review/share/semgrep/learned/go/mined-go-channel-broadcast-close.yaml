@@ -1,0 +1,12 @@
+rules:
+  - id: go-channel-broadcast-close
+    metadata: {"rule": "go-channel-broadcast-close", "evidence": ["https://github.com/etcd-io/etcd/pull/10094#discussion_r217830161"]}
+    languages: [go]
+    severity: INFO
+    message: Close the channel to broadcast a change to all waiters instead of a non-blocking send that wakes only one.
+    patterns:
+      - pattern: |
+          select {
+          case $CH <- $V:
+          default:
+          }

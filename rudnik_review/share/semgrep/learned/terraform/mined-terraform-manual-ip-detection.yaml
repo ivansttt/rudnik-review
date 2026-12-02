@@ -1,0 +1,8 @@
+rules:
+  - id: terraform-manual-ip-detection
+    metadata: {"rule": "terraform-manual-ip-detection", "evidence": ["https://github.com/mysticaltech/terraform-hcloud-kube-hetzner/pull/1740#discussion_r2106728920"]}
+    languages: [terraform]
+    message: Detect IPv6 with can(ipv6(...)) instead of string-searching for a colon and dot.
+    severity: INFO
+    patterns:
+      - pattern: 'strcontains($A, ":")'

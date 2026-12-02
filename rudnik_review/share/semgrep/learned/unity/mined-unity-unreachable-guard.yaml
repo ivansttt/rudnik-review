@@ -1,0 +1,46 @@
+rules:
+  - id: unity-unreachable-guard
+    metadata: {"rule": "unity-unreachable-guard", "evidence": ["https://github.com/dotnet/maui/pull/37154#discussion_r3739457253", "https://github.com/dotnet/maui/pull/37154#discussion_r3739793171"]}
+    languages:
+      - csharp
+    message: Avoid unreachable re-entrancy guards in self-unsubscribing event handlers
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $TYPE $HANDLER(...) {
+                ...
+                $OBJ.$EVENT -= $HANDLER;
+                ...
+              }
+          - pattern-inside: |
+              $TYPE $HANDLER(...) {
+                ...
+                $EVENT -= $HANDLER;
+                ...
+              }
+          - pattern-inside: |
+              $TYPE $HANDLER(...) {
+                ...
+                $OBJ.$EVENT -= this.$HANDLER;
+                ...
+              }
+          - pattern-inside: |
+              $TYPE $HANDLER(...) {
+                ...
+                $EVENT -= this.$HANDLER;
+                ...
+              }
+      - pattern-inside: |
+          $TYPE $HANDLER(...) {
+            ...
+            $FLAG = true;
+            ...
+          }
+      - pattern-either:
+          - pattern: if (<... $FLAG ...>) return;
+          - pattern: |
+              if (<... $FLAG ...>) {
+                ...
+                return;
+              }

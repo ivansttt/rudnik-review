@@ -1,0 +1,9 @@
+rules:
+  - id: unity-retry-budget-reset
+    metadata: {"rule": "unity-retry-budget-reset", "evidence": ["https://github.com/dotnet/maui/pull/37387#discussion_r3834016566"]}
+    languages: [csharp]
+    message: "This calls the QueueCollectionCurrentItemOverrideScroll wrapper, which unconditionally resets _collectionCurrentItemOverrideRetryCount to 0, so the MaxCollectionCurrentItemOverrideRetries cap never bounds the loop. Call QueueCollectionCurrentItemOverrideScrollCore instead."
+    severity: WARNING
+    patterns:
+      - pattern: QueueCollectionCurrentItemOverrideScroll(...)
+      - pattern-not: QueueCollectionCurrentItemOverrideScrollCore(...)

@@ -1,0 +1,20 @@
+rules:
+  - id: java-null-safe-equals
+    metadata: {"rule": "java-null-safe-equals", "evidence": ["https://github.com/dbeaver/dbeaver/pull/40000#discussion_r2659277261", "https://github.com/dbeaver/dbeaver/pull/40000#discussion_r2659277344"]}
+    languages:
+      - java
+    message: ".equals() called on a possibly-null value instead of the constant"
+    severity: WARNING
+    pattern-either:
+      - pattern: $RS.getString(...).equals(...)
+      - pattern: $RS.getObject(...).equals(...)
+      - patterns:
+          - pattern-inside: |
+              $X = $RS.getString(...);
+              ...
+          - pattern: $X.equals(...)
+      - patterns:
+          - pattern-inside: |
+              $X = $RS.getObject(...);
+              ...
+          - pattern: $X.equals(...)

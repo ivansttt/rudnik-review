@@ -1,0 +1,12 @@
+rules:
+  - id: python-security-check-skipped-on-cleanup
+    metadata: {"rule": "python-security-check-skipped-on-cleanup", "evidence": ["https://github.com/langflow-ai/langflow/pull/16041#discussion_r4403805068"]}
+    languages:
+      - python
+    message: |
+      SSRF validation result is discarded: validate_and_resolve_url is called
+      with the raw connection_params["url"] instead of the validated `url`
+      variable, so the cleanup/teardown path reuses the unvalidated URL and
+      bypasses the destination policy.
+    severity: ERROR
+    pattern: await asyncio.to_thread(validate_and_resolve_url, connection_params["url"])

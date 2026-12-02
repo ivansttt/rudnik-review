@@ -1,0 +1,57 @@
+rules:
+  - id: rust-incremental-parse-partial-prefix
+    metadata: {"rule": "rust-incremental-parse-partial-prefix", "evidence": ["https://github.com/denoland/deno/pull/34446#discussion_r3337396515"]}
+    languages:
+      - rust
+    message: Incremental parser drops the partial prefix buffered from a previous read
+    severity: ERROR
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              loop {
+                ...
+                if !$BUF.is_empty() {
+                  ...
+                }
+                ...
+                let $READ = ...;
+                ...
+              }
+          - pattern-inside: |
+              while ... {
+                ...
+                if !$BUF.is_empty() {
+                  ...
+                }
+                ...
+                let $READ = ...;
+                ...
+              }
+          - pattern-inside: |
+              fn $FUNC(...) {
+                ...
+                if !$BUF.is_empty() {
+                  ...
+                }
+                ...
+                let $READ = ...;
+                ...
+              }
+      - pattern: $PARSE(..., &$BUF_EXPR[..$READ], ...)
+      - pattern-not: $BUF.extend_from_slice(...)
+      - pattern-not: $BUF.extend(...)
+      - pattern-not-inside: |
+          if $BUF.is_empty() {
+            ...
+          }
+      - pattern-not-inside: |
+          if !$BUF.is_empty() {
+            ...
+          }
+      - pattern-not-inside: |
+          let $READ = ...;
+          ...
+          if !$BUF.is_empty() {
+            ...
+          }
+          ...

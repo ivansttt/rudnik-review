@@ -1,0 +1,9 @@
+rules:
+  - id: csharp-path-traversal-single-separator
+    metadata: {"rule": "csharp-path-traversal-single-separator", "evidence": ["https://github.com/microsoft/semantic-kernel/pull/14646#discussion_r4361280538"]}
+    languages:
+      - csharp
+    message: "Split on both directory separators and reject rooted/drive paths when validating a file name for traversal."
+    severity: WARNING
+    patterns:
+      - pattern: $X.Split('/')

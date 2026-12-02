@@ -53,7 +53,7 @@ measured = {}
 trigger = "class_uses_recursive|isSoftDeletable|isPrunable|isMassPrunable"
 question = "Is class_uses_recursive (or a method that wraps it) called more than once for the same class or inside a loop?"
 examples = ["@@ -2513,6 +2513,30 @@ public function escapeWhenCastingToString($escape = true)\n         return $this;\n     }\n \n+    /**\n+     * Determine if the given model class is soft deletable.\n+     */\n+    public static function isSoftDeletable(): bool\n+    {\n+        return in_array(SoftDeletes::class, class_uses_recursive(static::class));\n+    }\n+\n+    /**\n+     * Determine if the given model class is prunable.\n+     */\n+    protected function isPrunable(): bool\n+    {\n+        return in_array(Prunable::class, class_uses_recursive(static::class)) || static::isMassPrunable();", "@@ -2513,30 +2537,6 @@ abstract class Model implements Arrayable, ArrayAccess, CanBeEscapedWhenCastToSt\n         return $this;\n     }\n \n     /**\n      * Prepare the object for serialization.\n      *"]
-semgrep_asks = 1
+semgrep_asks = 2
 
 [[rule]]
 id = "php-docblock-contradicts-code"
@@ -61,12 +61,12 @@ tier = "info"
 title = "Docblock contradicts the method's actual signature or behavior"
 look_for = "a docblock @param or @return type or description that does not match what the method actually declares, returns, or does"
 stack = "php"
-evidence = [{"url" = "https://github.com/laravel/framework/pull/57847#discussion_r2548363175", "fix" = "c839e3c6d3b58ec02bc59648bfab8cc244fa3f6d"}, {"url" = "https://github.com/laravel/framework/pull/56475#discussion_r2241017642", "fix" = "cc5fa0a9f871387d75e20fc2a72ab671df89c056"}, {"url" = "https://github.com/laravel/framework/pull/56029#discussion_r2146791666", "fix" = "7cf2aa7d7d6ccdfebad673f26681d1ade1023f43"}, {"url" = "https://github.com/laravel/framework/pull/53657#discussion_r1856291036", "fix" = "2852b5d144b981c53ceeb1c529f49a7ef77e83d2"}]
+evidence = [{"url" = "https://github.com/laravel/framework/pull/57847#discussion_r2548363175", "fix" = "c839e3c6d3b58ec02bc59648bfab8cc244fa3f6d"}, {"url" = "https://github.com/laravel/framework/pull/56475#discussion_r2241017642", "fix" = "cc5fa0a9f871387d75e20fc2a72ab671df89c056"}, {"url" = "https://github.com/laravel/framework/pull/56029#discussion_r2146791666", "fix" = "7cf2aa7d7d6ccdfebad673f26681d1ade1023f43"}, {"url" = "https://github.com/laravel/framework/pull/53657#discussion_r1856291036", "fix" = "2852b5d144b981c53ceeb1c529f49a7ef77e83d2"}, {"url" = "https://github.com/laravel/framework/pull/50287#discussion_r1505239506", "fix" = "981b552aa4c9e76dd6147e38944c2af551b09300"}, {"url" = "https://github.com/laravel/framework/pull/50287#discussion_r1505239631", "fix" = "52b832e0dd51aca97b3c02fda694292125e4fa00"}, {"url" = "https://github.com/laravel/framework/pull/50287#discussion_r1505239716", "fix" = "ff84ab19965a3b08aa187ee2fbaed6d0f4a06a83"}, {"url" = "https://github.com/laravel/framework/pull/50287#discussion_r1505239908", "fix" = "db72e9cf18bfde7da0e4ebc13d797064e870e882"}, {"url" = "https://github.com/laravel/framework/pull/50287#discussion_r1505240836", "fix" = "6891e678b7e016fbafc9f5163442a75c4341fe71"}, {"url" = "https://github.com/laravel/framework/pull/49191#discussion_r1410501235", "fix" = "260e51273390ad5c31f8846fab17bbaae8d0ce8f"}, {"url" = "https://github.com/laravel/framework/pull/48665#discussion_r1406094133", "fix" = "787de1a3d85420260e45f38468306f312d160658"}, {"url" = "https://github.com/laravel/framework/pull/41342#discussion_r819694289", "fix" = "3574cf3f75ecfe94269038c8011906f7ab119113"}, {"url" = "https://github.com/laravel/framework/pull/43635#discussion_r942241583", "fix" = "4f2578acf80624dc56c38c7e6484390ff89a0f9b"}, {"url" = "https://github.com/laravel/framework/pull/37572#discussion_r644172431", "fix" = "56ff5689321322db658b1decdbf86add27bb5004"}, {"url" = "https://github.com/laravel/framework/pull/37362#discussion_r632944986", "fix" = "85c1e2d51b50f9807a93cfd66267c405a9c1b7a4"}, {"url" = "https://github.com/laravel/framework/pull/36157#discussion_r571433731", "fix" = "6e12690e389703bb2cef3f35926b991ded514347"}, {"url" = "https://github.com/laravel/framework/pull/36352#discussion_r580637884", "fix" = "07a5f8af69f2af89eb8020dee3715bfc94509bcf"}, {"url" = "https://github.com/laravel/framework/pull/35680#discussion_r546388427", "fix" = "927337c188050c50799159fd2bcbc9198729d5f5"}, {"url" = "https://github.com/laravel/framework/pull/32830#discussion_r425884116", "fix" = "1ec1280d919fd151465a873c9059dffe3f9def76"}, {"url" = "https://github.com/laravel/framework/pull/32830#discussion_r425885876", "fix" = "77ea7e48db50a0b00e57e1826904c7f0374c0ca1"}, {"url" = "https://github.com/laravel/framework/pull/32830#discussion_r425976783", "fix" = "c336dc29d9ea37d0945f6647364c8d5808b14033"}, {"url" = "https://github.com/laravel/framework/pull/32639#discussion_r418773202", "fix" = "3b06a5c29e62ba9f1cda4ecd1077c3881af9d251"}, {"url" = "https://github.com/laravel/framework/pull/31239#discussion_r370928521", "fix" = "d3c2544b878c8ce35da9dd8eda9c9d74e839f6b8"}, {"url" = "https://github.com/laravel/framework/pull/30307#discussion_r335978011", "fix" = "6d06919511fa34ffca24e03cd494db4d63ee2575"}, {"url" = "https://github.com/laravel/framework/pull/30025#discussion_r325570511", "fix" = "77dc6ce25c09638991540e208dc4e8b926602496"}, {"url" = "https://github.com/laravel/framework/pull/33365#discussion_r446929871", "fix" = "bdc5943bb074b8374cbf027a2b6daa9a32fcc13a"}]
 measured = {}
-trigger = "return|param|template|string"
-question = "Does the docblock's @param or @return type or description contradict what the method actually declares, returns, or does?"
-examples = ["@@ -166,7 +166,7 @@ protected function prepareData()\n     /**\n      * Get the display name for the queued job.\n      *\n-     * @return string\n+     * @return class-string", "@@ -166,7 +166,7 @@ class CallQueuedListener implements ShouldQueue\n     /**\n      * Get the display name for the queued job.\n      *\n+     * @return string\n      */\n     public function displayName()\n     {"]
-semgrep_asks = 1
+trigger = "param|return|var|throws"
+question = "Does this docblock tag state a type, parameter name, or thrown exception that contradicts the actual signature or behavior of the code?"
+examples = ["@@ -733,6 +734,16 @@ public function __get($key)\n         return $this->{$key}();\n     }\n \n+    /**\n+     * Convert the object into something JSON serializable.\n+     *\n+     * @return array", "@@ -737,7 +737,7 @@ class Stringable implements JsonSerializable\n     /**\n      * Convert the object into something JSON serializable.\n      *\n+     * @return string\n      */\n     public function jsonSerialize()\n     {"]
+semgrep_asks = 2
 
 [[rule]]
 id = "php-backedenum-only-unwrap"
@@ -79,7 +79,7 @@ measured = {}
 trigger = "BackedEnum"
 question = "Does this hunk unwrap only a BackedEnum via ->value when the value may also be a pure UnitEnum?"
 examples = ["@@ -237,6 +237,8 @@ public function assertPath($path, $expect)\n     {\n         if ($expect instanceof Closure) {\n             PHPUnit::assertTrue($expect($this->json($path)));\n+        } elseif ($expect instanceof \\BackedEnum) {\n+            PHPUnit::assertSame($expect->value, $this->json($path));\n         } else {\n             PHPUnit::assertSame($expect, $this->json($path));\n         }", "@@ -237,10 +237,8 @@ class AssertableJsonString implements ArrayAccess, Countable\n     {\n         if ($expect instanceof Closure) {\n             PHPUnit::assertTrue($expect($this->json($path)));\n         } else {\n+            PHPUnit::assertSame(enum_value($expect), $this->json($path));\n         }\n \n         return $this;"]
-semgrep_asks = 1
+semgrep_asks = 2
 
 [[rule]]
 id = "php-unused-import"
@@ -87,12 +87,12 @@ tier = "info"
 title = "Imported symbol is never used"
 look_for = "a use import for a symbol that is never referenced anywhere in the changed file"
 stack = "php"
-evidence = [{"url" = "https://github.com/laravel/framework/pull/55954#discussion_r2139215233", "fix" = "d5aeaf8e89a31aa1ffaca41fb6d4dcba2513317a"}, {"url" = "https://github.com/laravel/framework/pull/55954#discussion_r2139216498", "fix" = "d5aeaf8e89a31aa1ffaca41fb6d4dcba2513317a"}]
+evidence = [{"url" = "https://github.com/laravel/framework/pull/55954#discussion_r2139215233", "fix" = "d5aeaf8e89a31aa1ffaca41fb6d4dcba2513317a"}, {"url" = "https://github.com/laravel/framework/pull/55954#discussion_r2139216498", "fix" = "d5aeaf8e89a31aa1ffaca41fb6d4dcba2513317a"}, {"url" = "https://github.com/laravel/framework/pull/36960#discussion_r617437351", "fix" = "44fc91653b6bcf59df85401afcdbb9810c2eca18"}]
 measured = {}
 trigger = "use"
-question = "Does the added use import a symbol that is never referenced anywhere in the file?"
-examples = ["@@ -4,6 +4,7 @@\n \n use Illuminate\\Cache\\ApcStore;\n use Illuminate\\Cache\\ApcWrapper;\n+use Illuminate\\Support\\Carbon;", "@@ -4,7 +4,6 @@ namespace Illuminate\\Tests\\Cache;\n \n use Illuminate\\Cache\\ApcStore;\n use Illuminate\\Cache\\ApcWrapper;\n use Mockery;\n use PHPUnit\\Framework\\TestCase;\n "]
-semgrep_asks = 1
+question = "Does the diff hunk add a use statement for a symbol that is never referenced in the file?"
+examples = ["@@ -0,0 +1,95 @@\n+<?php\n+\n+namespace Illuminate\\Validation;\n+\n+use Exception;\n+use Illuminate\\Contracts\\Validation\\UncompromisedVerifier;\n+use Illuminate\\Http\\Client\\Factory;", "@@ -4,7 +4,6 @@ namespace Illuminate\\Validation;\n \n use Exception;\n use Illuminate\\Contracts\\Validation\\UncompromisedVerifier;\n use Illuminate\\Support\\Str;\n \n class NotPwnedVerifier implements UncompromisedVerifier"]
+semgrep_asks = 2
 
 [[rule]]
 id = "php-public-interface-method-addition"
@@ -100,13 +100,12 @@ tier = "info"
 title = "Adding a method to a public interface is a breaking change"
 look_for = "a new method added to a public interface, which every existing implementation must now provide"
 stack = "php"
-evidence = [{"url" = "https://github.com/laravel/framework/pull/55954#discussion_r2139552636", "fix" = "c2e4c03776eea347fcccf2c422f472f2fd63b200"}, {"url" = "https://github.com/laravel/framework/pull/55954#discussion_r2139553037", "fix" = "c2e4c03776eea347fcccf2c422f472f2fd63b200"}]
+evidence = [{"url" = "https://github.com/laravel/framework/pull/55954#discussion_r2139552636", "fix" = "c2e4c03776eea347fcccf2c422f472f2fd63b200"}, {"url" = "https://github.com/laravel/framework/pull/55954#discussion_r2139553037", "fix" = "c2e4c03776eea347fcccf2c422f472f2fd63b200"}, {"url" = "https://github.com/laravel/framework/pull/51579#discussion_r1615807387", "fix" = "b570d90f1bf915e1ec50d2496e2b6e219b849586"}, {"url" = "https://github.com/laravel/framework/pull/37034#discussion_r615837852", "fix" = "534bb57a02021acfc3f72f2b5377134554a54271"}, {"url" = "https://github.com/laravel/framework/pull/35694#discussion_r547353718", "fix" = "910fad8cb2934f2c231f806b8b398ba95ef38dfe"}]
 measured = {}
-trigger = "function|interface"
-question = "Does this hunk add a new method declaration to a public interface?"
-examples = ["@@ -88,6 +90,11 @@ public function remember($key, $ttl, Closure $callback);\n      */\n     public function sear($key, Closure $callback);\n \n+    /**\n+     * Set the expiration of a cached item; null TTL will retain indefinitely.\n+     */\n+    public function touch(string $key, DateTimeInterface|DateInterval|int|null $ttl = null): bool;", "@@ -90,11 +90,6 @@ interface Repository extends CacheInterface\n      */\n     public function sear($key, Closure $callback);\n \n     /**\n      * Get an item from the cache, or execute the given Closure and store the result forever.\n      *"]
-semgrep = "semgrep/learned/php/mined-php-public-interface-method-addition.yaml"
-semgrep_asks = 1
+trigger = "function"
+question = "Does this hunk add a new method to a public interface, forcing every existing implementation to add it and breaking the stable release?"
+examples = ["@@ -89,4 +89,12 @@ public function delete(string $batchId);\n      * @return mixed\n      */\n     public function transaction(Closure $callback);\n+\n+    /**\n+     * Prune all of the entries older than the given date.\n+     *\n+     * @param  \\DateTimeInterface  $before\n+     * @return int\n+     */\n+    public function prune(\\DateTimeInterface $before);", "@@ -89,12 +89,4 @@ interface BatchRepository\n      * @return mixed\n      */\n     public function transaction(Closure $callback);\n }"]
+semgrep_asks = 2
 proposed = "warning"
 
 [[rule]]
@@ -129,12 +128,12 @@ tier = "info"
 title = "function_exists guard names a different function than the one it wraps"
 look_for = "a function_exists guard whose name does not match the function it guards, from a copy-pasted name or an unqualified name when the file defines a namespaced function"
 stack = "php"
-evidence = [{"url" = "https://github.com/laravel/framework/pull/52974#discussion_r1780084853", "fix" = "a9653466e24d76430929c8fa4b1d3898d5c3069d"}, {"url" = "https://github.com/laravel/framework/pull/52974#discussion_r1780086239", "fix" = "d2daee8e466d574a3fc65708aa015e56cbdc859a"}, {"url" = "https://github.com/laravel/framework/pull/52974#discussion_r1780086259", "fix" = "d2daee8e466d574a3fc65708aa015e56cbdc859a"}]
+evidence = [{"url" = "https://github.com/laravel/framework/pull/52974#discussion_r1780084853", "fix" = "a9653466e24d76430929c8fa4b1d3898d5c3069d"}, {"url" = "https://github.com/laravel/framework/pull/52974#discussion_r1780086239", "fix" = "d2daee8e466d574a3fc65708aa015e56cbdc859a"}, {"url" = "https://github.com/laravel/framework/pull/52974#discussion_r1780086259", "fix" = "d2daee8e466d574a3fc65708aa015e56cbdc859a"}, {"url" = "https://github.com/laravel/framework/pull/29770#discussion_r318320290", "fix" = "ad9fb0561ae85efd7b6b445f414c793ea245addb"}]
 measured = {}
 trigger = "function_exists"
-question = "Does the function_exists guard name a function other than the one it wraps (wrong name or unqualified in a namespace)?"
-examples = ["@@ -6,32 +6,36 @@\n use Illuminate\\Support\\Defer\\DeferredCallbackCollection;\n use Illuminate\\Support\\Process\\PhpExecutableFinder;\n \n-/**\n- * Defer execution of the given callback.\n- *\n- * @param  callable|null  $callback\n- * @param  string|null  $name\n- * @param  bool  $always\n- * @return \\Illuminate\\Support\\Defer\\DeferredCallback\n- */\n-function defer(?callable $callback = null, ?string $name = null, bool $always = false)\n-{\n-    if ($callback === null) {\n-        return app(DeferredCallbackCollection::class);\n-    }\n+if (! function_exists('defer')) {\n+    /**\n+     * Defer execution of the given callback.\n+     *\n+     * @param  callable|null  $callback\n+     * @param  string|null  $name\n+     * @param  bool  $always\n+     * @return \\Illuminate\\Support\\Defer\\DeferredCallback\n+     */\n+    function defer(?callable $callback = null, ?string $name = null, bool $always = false)\n+    {\n+        if ($callback === null) {\n+            return app(DeferredCallbackCollection::class);\n+        }\n \n-    return tap(\n-        new DeferredCallback($callback, $name, $always),\n-        fn ($deferred) => app(DeferredCallbackCollection::class)[] = $deferred\n-    );\n+        return tap(\n+            new DeferredCallback($callback, $name, $always),\n+            fn ($deferred) => app(DeferredCallbackCollection::class)[] = $deferred\n+        );\n+    }\n }\n \n-/**\n- * Determine the PHP Binary.\n- *\n- * @return string\n- */\n-function php_binary()\n-{\n-    return (new PhpExecutableFinder)->find(false) ?: 'php';\n+if (! function_exists('defer')) {", "@@ -28,7 +28,7 @@ if (! function_exists('defer')) {\n     }\n }\n \n+if (! function_exists('php_binary')) {\n     /**\n      * Determine the PHP Binary.\n      *"]
-semgrep_asks = 1
+question = "Does this function_exists guard check a different function name than the function actually used below it?"
+examples = ["@@ -9,6 +9,10 @@ class HttpTestingFileFactoryTest extends TestCase\n {\n     public function testImagePng()\n     {\n+        if (! function_exists('imagejpeg')) {", "@@ -9,8 +9,8 @@ class HttpTestingFileFactoryTest extends TestCase\n {\n     public function testImagePng()\n     {\n+        if (! function_exists('imagepng')) {\n+            $this->markTestSkipped('The extension gd is missing from your system or was compiled without PNG support.');\n         }\n \n         $image = (new FileFactory)->image('test.png', 15, 20);"]
+semgrep_asks = 2
 proposed = "error"
 
 [[rule]]
@@ -188,7 +187,6 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25693#discussion
 measured = {}
 trigger = "throw|Exception"
 question = "Does this hunk throw a plain Exception for an error that is a client or validation error (such as a missing resource), instead of a specific exception type?"
-examples = ["@@ -453,6 +453,14 @@ private function createUpdateOrInstallView($template, $nonceName)\n \n         $plugins = $this->getPluginNameIfNonceValid($nonceName);\n \n+        if ($nonceName === static::UPDATE_NONCE) {\n+            foreach ($plugins as $pluginName) {\n+                if (!$this->pluginManager->isPluginInFilesystem($pluginName)) {\n+                    throw new Exception(Piwik::translate('CorePluginsAdmin_PluginNotFound', [$pluginName]));", "@@ -456,7 +457,7 @@ class Controller extends \\Piwik\\Plugin\\ControllerAdmin\n         if ($nonceName === static::UPDATE_NONCE) {\n             foreach ($plugins as $pluginName) {\n                 if (!$this->pluginManager->isPluginInFilesystem($pluginName)) {\n+                    throw new PluginNotFoundException($pluginName);\n                 }\n             }\n         }"]
 semgrep = "semgrep/learned/php/mined-php-plain-exception-client-error.yaml"
 semgrep_asks = 1
 proposed = "warning"
@@ -203,8 +201,8 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25229#discussion
 measured = {}
 trigger = "Exception"
 question = "Does this hunk add a catch of \\Exception in code meant to swallow any failure so the surrounding feature keeps working, letting a \\Throwable such as ValueError escape?"
-examples = ["@@ -43,10 +50,42 @@ public function getStylesheetFiles(&$stylesheets)\n     {\n         $stylesheets[] = 'plugins/ProfessionalServices/stylesheets/promos.less';\n         $stylesheets[] = 'plugins/ProfessionalServices/stylesheets/widget.less';\n+        $stylesheets[] = 'plugins/ProfessionalServices/stylesheets/productPromotion.less';\n+    }\n+\n+    /**\n+     * Renders at most one contextual plugin promotion above the widgets of the default or\n+     * a custom dashboard. Every dashboard is rendered through this template, and no other\n+     * page is, so the promotion cannot leak onto All Websites or a report page.\n+     */\n+    public function renderDashboardPromotion(&$out)\n+    {\n+        try {\n+            $selected = StaticContainer::get(PromotionSelector::class)->select();\n+\n+            if (null === $selected) {\n+                return;\n+            }\n+\n+            StaticContainer::get(UserPromotionState::class)->recordShown(\n+                $selected->getPromotion()->getPluginName(),\n+                $selected->getPromotion()->getTriggerName()\n+            );\n+\n+            $out .= StaticContainer::get(PromotionRenderer::class)->render($selected);\n+        } catch (\\Exception $e) {", "@@ -73,11 +79,32 @@ class ProfessionalServices extends \\Piwik\\Plugin\n             );\n \n             $out .= StaticContainer::get(PromotionRenderer::class)->render($selected);\n+        } catch (\\Throwable $e) {\n+            // A promotion is never important enough to break a dashboard. Throwable rather\n+            // than Exception because the likeliest failure here is not an exception at\n+            // all: the copy carries placeholders, and translating a string whose\n+            // translation has lost one throws a ValueError out of sprintf.\n+            StaticContainer::get(LoggerInterface::class)->warning(\n+                'Could not render the dashboard plugin promotion: {message}',\n+                ['message' => $e->getMessage(), 'exception' => $e]\n+            );\n         }\n     }\n \n+    /**\n+     * Whether this render is the dashboard inside the app, as opposed to a copy of it\n+     * somewhere the promotion has no business being.\n+     *\n+     * `Dashboard/index.twig` includes the same template to build the exported widget, and\n+     * Widgetize can render it into an iframe on someone else's page. Both post this event,\n+     * neither is a place to advertise: the reader may not even be a Matomo user, and the\n+     * dismiss control writes to whoever's session happens to be behind the export.\n+     */\n+    private function isTheAppsOwnDashboard(): bool\n+    {\n+        return Piwik::getModule() === 'Dashboard' && Piwik::getAction() === 'embeddedIndex';\n+    }\n+\n     public function deletePromotionTriggerCache($idSite)\n     {\n         DailyTriggerCache::deleteForSite((int) $idSite);"]
-semgrep_asks = 1
+semgrep_asks = 2
+semgrep = "semgrep/learned/php/mined-php-catch-exception-not-throwable.yaml"
 proposed = "warning"
 
 [[rule]]
@@ -217,8 +215,7 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25299#discussion
 measured = {}
 trigger = ""
 question = "Does this hunk add a map or translation-list entry (a key => value pair or a quoted string in a list) that no code in the change uses?"
-examples = ["@@ -56,6 +56,7 @@ class ThemeStyles\n         'colorBorderAlternative' => 'theme-color-border-alternative',\n         'colorBorderLight' => 'theme-color-border-light',\n         'colorBorderBrand' => 'theme-color-border-brand',\n+        'colorBorderBrandLight' => 'theme-color-border-brand-light',", "@@ -56,7 +56,6 @@ class ThemeStyles\n         'colorBorderAlternative' => 'theme-color-border-alternative',\n         'colorBorderLight' => 'theme-color-border-light',\n         'colorBorderBrand' => 'theme-color-border-brand',\n         'colorBoxShadow' => 'theme-color-boxShadow',\n         'shadowOverlay' => 'theme-shadow-overlay',\n         'colorCode' => 'theme-color-code',"]
-semgrep_asks = 1
+semgrep_asks = 2
 
 [[rule]]
 id = "php-event-listener-exception"
@@ -230,8 +227,8 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25307#discussion
 measured = {}
 trigger = "postEvent|dispatch|do_action|apply_filters"
 question = "Does this hunk dispatch an event or call listeners after the change is already written, without a try/catch, so a listener's exception would surface as if the write failed?"
-examples = ["@@ -903,9 +909,76 @@ public function enforceCompliancePolicySettings(\n             $settingValues[$settingClass::getPolicySettingId()] = true;\n         }\n \n+        $before = $this->complianceSettingsProvider->getPolicySettings($policy, $idSite);\n+\n         PolicyManager::setPolicySettingEnforcedStatuses($policy, $settingValues, $idSite);\n \n-        return $this->complianceSettingsProvider->getPolicySettings($policy, $idSite);\n+        $after = $this->complianceSettingsProvider->getPolicySettings($policy, $idSite);\n+\n+        $this->postCompliancePolicySettingsUpdated($policy, $idSite, $before, $after);\n+\n+        return $after;\n+    }\n+\n+    /**\n+     * Announces the compliance policy settings a request has just changed, so an audit trail\n+     * can record who changed what.\n+     *\n+     * Nothing is posted when the request left every setting as it was, which keeps a save\n+     * that repeats the current state out of the audit trail. A request that fails never\n+     * reaches this point, so it is not announced either.\n+     *\n+     * @param class-string<CompliancePolicy> $policy\n+     * @param array<string, mixed> $before payload taken before the settings were written\n+     * @param array<string, mixed> $after payload taken after the settings were written\n+     */\n+    private function postCompliancePolicySettingsUpdated(\n+        string $policy,\n+        ?int $idSite,\n+        array $before,\n+        array $after\n+    ): void {\n+        $changes = $this->complianceSettingsProvider->diffPolicySettings($before, $after);\n+\n+        if (empty($changes)) {\n+            return;\n+        }\n+\n+        /**\n+         * Triggered after a request changed the enforcement state of one or more settings of a\n+         * compliance policy, for example through the privacy compliance page.\n+         *\n+         * The event is only triggered when something actually changed, and deliberately carries\n+         * nothing but the resulting compliance state: no request parameters, and therefore no\n+         * password confirmation or authentication token, are passed on.\n+         *\n+         * **Example**\n+         *\n+         *     Piwik::addAction('PrivacyManager.compliancePolicySettingsUpdated', function ($update) {\n+         *         foreach ($update['changes'] as $change) {\n+         *             Log::info($change['name'] . ' is now ' . $change['status']);\n+         *         }\n+         *     });\n+         *\n+         * @param array $update Details of the change, containing the following data:\n+         *\n+         *                      - **policy**: The id of the compliance policy that was changed,\n+         *                                    e.g. `cnil_v1`.\n+         *                      - **idSite**: The website the policy was changed for, or `null`\n+         *                                    when the instance wide state was changed.\n+         *                      - **policyEnforced**: Whether every toggleable setting of the\n+         *                                            policy is enforced after the change.\n+         *                      - **changes**: The settings whose enforcement state or compliance\n+         *                                     status changed, each holding its `id`, `name`,\n+         *                                     `enforced`, `previousEnforced`, `status` and\n+         *                                     `previousStatus`.\n+         */\n+        Piwik::postEvent('PrivacyManager.compliancePolicySettingsUpdated', [[", "@@ -971,14 +979,26 @@ class API extends \\Piwik\\Plugin\\API\n          *                      - **changes**: The settings whose enforcement state or compliance\n          *                                     status changed, each holding its `id`, `name`,\n          *                                     `enforced`, `previousEnforced`, `status` and\n+         *                                     `previousStatus`. `id` is the stable identifier to\n+         *                                     persist; `name` is a translated title for display\n+         *                                     and changes with the interface language.\n          */\n+        try {\n+            Piwik::postEvent('PrivacyManager.compliancePolicySettingsUpdated', [[\n+                'policy' => $policy::getName(),\n+                'idSite' => $idSite,\n+                'policyEnforced' => !empty($after['policyEnforced']),\n+                'changes' => $changes,\n+            ]]);\n+        } catch (\\Throwable $e) {\n+            // the settings are already written by the time the change is announced, so a listener\n+            // that fails must not report the save as failed: the caller would retry, find nothing\n+            // left to change, and the change could then never be announced at all\n+            StaticContainer::get(LoggerInterface::class)->warning(\n+                'A listener of PrivacyManager.compliancePolicySettingsUpdated failed: {message}',\n+                ['message' => $e->getMessage(), 'exception' => $e]\n+            );\n+        }\n     }\n \n     /**"]
-semgrep_asks = 1
+semgrep_asks = 2
+semgrep_broad = 5
 proposed = "warning"
 
 [[rule]]
@@ -244,7 +241,6 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25372#discussion
 measured = {}
 trigger = ""
 question = "Does this hunk add a call to a non-final public or protected method whose subclasses override it, so those subclasses would skip the new call unless each is also edited?"
-examples = ["@@ -139,6 +139,8 @@ public function addSystemItem($menuName, $url, $order = 50, $tooltip = false)\n      */\n     public function getMenu()\n     {\n+        $this->resetIfBuiltForAnotherScope();", "@@ -139,8 +139,6 @@ class MenuAdmin extends MenuAbstract\n      */\n     public function getMenu()\n     {\n         if (!$this->menu) {\n             foreach ($this->getAllMenus() as $menu) {\n                 $menu->configureAdminMenu($this);"]
 semgrep = "semgrep/learned/php/mined-php-overridden-method-logic-missed.yaml"
 semgrep_asks = 1
 proposed = "warning"
@@ -259,8 +255,7 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25449#discussion
 measured = {}
 trigger = ""
 question = "Does this hunk read persisted shared state and then write it back based on that read, without a transaction or lock, so concurrent requests could both pass the check and duplicate or lose the write?"
-examples = ["@@ -38,41 +40,78 @@ public function __construct(string $pluginName)\n      */\n     public function setRequested(string $pluginDisplayName = ''): void\n     {\n+        $requestTime = time();\n+\n         $this->storage = [\n-            'requestTime' => time(),\n+            'requestTime' => $requestTime,\n             'displayName' => $pluginDisplayName,\n             'dismissed' => [],\n             'requestedBy' => Piwik::getCurrentUserLogin(),\n         ];\n-        $this->saveStorage();\n+\n+        $this->writeWithHistory(function (RequestHistory $history) use ($requestTime) {\n+            // the option first, the same lock order as setFulfilled()\n+            $this->recordInHistory($history, $this->readStoredForUpdate());\n+            $this->saveStorage();\n+            // Option::set() ignores a failed insert of a new option, and a request recorded without it is never notified\n+            if (empty($this->readStoredForUpdate())) {\n+                throw new Exception('Could not save the trial request for ' . $this->pluginName);\n+            }\n+            $history->add($this->pluginName, $this->storage['requestedBy'], $requestTime);", "@@ -36,29 +43,48 @@ class Storage\n     }\n \n     /**\n+     * Records a trial request by the current user. Only a request made while none is pending makes one pending, so\n+     * super users are notified once per plugin and keep their dismissals.\n+     *\n+     * @return string one of the REQUEST_* constants\n      */\n+    public function setRequested(string $pluginDisplayName = ''): string\n     {\n         $requestTime = time();\n+        $login = Piwik::getCurrentUserLogin();\n+        $result = self::REQUEST_ALREADY_RECORDED;\n \n+        $this->writeWithHistory(function (RequestHistory $history) use ($pluginDisplayName, $requestTime, $login, &$result) {\n             // the option first, the same lock order as setFulfilled()\n+            $storedRequest = $this->readStoredForUpdate();\n+            $this->recordInHistory($history, $storedRequest);\n+\n+            if (!$history->add($this->pluginName, $login, $requestTime)) {\n+                return;\n+            }\n+\n+            if (!empty($storedRequest)) {\n+                $this->storage = $storedRequest;\n+                $result = self::REQUEST_ADDED_TO_PENDING;\n+                return;\n+            }\n+\n+            $this->storage = [\n+                'requestTime' => $requestTime,\n+                'displayName' => $pluginDisplayName,\n+                'dismissed' => [],\n+                'requestedBy' => $login,\n+            ];\n             $this->saveStorage();\n+            // Option::set() ignores a failed insert of a new option, even a deadlock that rolled this transaction back\n+            // while another user's request was made pending, so check the option holds this request\n+            if ($this->readStoredForUpdate() != $this->storage) {\n                 throw new Exception('Could not save the trial request for ' . $this->pluginName);\n             }\n+            $result = self::REQUEST_PENDING;\n         });\n+\n+        return $result;\n     }\n \n     /**"]
-semgrep_asks = 1
+semgrep_asks = 2
 proposed = "warning"
 
 [[rule]]
@@ -273,7 +268,6 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25207#discussion
 measured = {}
 trigger = "null"
 question = "Does this hunk gate availability on only a null or truthiness check of a fetched response that can be an empty string when the body is empty, so the empty response is treated as a real answer?"
-examples = ["@@ -46,12 +58,17 @@ public function clearCache()\n     {\n         $this->consumer = false;\n         $this->isValid = null;\n+        $this->consumerAvailable = false;\n+        $this->pluginLicenseStatus = null;\n+        $this->pluginLicenses = null;\n     }\n \n     public function getConsumer()\n     {\n         if ($this->consumer === false) {\n             $consumer = $this->marketplaceClient->getConsumer();\n+            $this->consumerAvailable = $consumer !== null;", "@@ -67,7 +67,9 @@ class Consumer\n     {\n         if ($this->consumer === false) {\n             $consumer = $this->marketplaceClient->getConsumer();\n+            // a 200 carrying an empty body reaches here as '', which says nothing about the\n+            // consumer's licenses; a real answer always carries the list, empty or not\n+            $this->consumerAvailable = is_array($consumer) && array_key_exists('licenses', $consumer);\n \n             if (!empty($consumer)) {\n                 $this->consumer = $consumer;"]
 semgrep = "semgrep/learned/php/mined-php-null-check-empty-response.yaml"
 semgrep_asks = 1
 proposed = "warning"
@@ -288,7 +282,6 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/24983#discussion
 measured = {}
 trigger = "percent_of_total|getRequestVar|getBoolParameter"
 question = "Does this hunk read a boolean parameter through an integer-typed accessor or int cast, so a non-numeric falsy value falls back to a truthy default?"
-examples = ["@@ -223,6 +225,46 @@ public function applyTotalsCalculator($dataTable)\n         return $dataTable;\n     }\n \n+    /**\n+     * Registers processed metrics exposing each row's metric value as a percentage of the\n+     * report total (eg, 'nb_visits_percent_of_total'), based on the totals calculated by\n+     * ReportTotalsCalculator. Can be disabled with percent_of_total=0.\n+     *\n+     * @param DataTableInterface $dataTable\n+     * @return DataTableInterface\n+     */\n+    public function applyPercentOfTotalMetrics($dataTable)\n+    {\n+        if (1 != Common::getRequestVar('percent_of_total', '1', 'integer', $this->request)) {", "@@ -235,7 +235,7 @@ class DataTablePostProcessor\n      */\n     public function applyPercentOfTotalMetrics($dataTable)\n     {\n+        if (!(new Request($this->request))->getBoolParameter('percent_of_total', true)) {\n             return $dataTable;\n         }\n "]
 semgrep = "semgrep/learned/php/mined-php-bool-param-read-as-int.yaml"
 proposed = "warning"
 
@@ -302,7 +295,6 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25032#discussion
 measured = {}
 trigger = "normalize|idSegment|cast|integer"
 question = "Does this hunk cast or normalize an input to int before validating it, so an invalid non-numeric value silently becomes 0 rather than being rejected?"
-examples = ["@@ -240,6 +242,8 @@ public function updateReport(\n         Piwik::checkUserIsNotAnonymous();\n         Piwik::checkUserHasViewAccess($idSite);\n \n+        $idSegment = self::normalizeIdSegment($idSegment);", "@@ -242,8 +240,6 @@ class API extends \\Piwik\\Plugin\\API\n         Piwik::checkUserIsNotAnonymous();\n         Piwik::checkUserHasViewAccess($idSite);\n \n         $scheduledReports = $this->getReports($idSite, $periodSearch = false, $idReport);\n         $report   = reset($scheduledReports);\n         /** @phpstan-var ScheduledReport $report */"]
 semgrep = "semgrep/learned/php/mined-php-int-cast-before-validation.yaml"
 semgrep_asks = 1
 proposed = "warning"
@@ -317,7 +309,6 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/24983#discussion
 measured = {}
 trigger = "isset|metricsDocumentation|unset"
 question = "Does this hunk write into a nested array key unconditionally, without checking the key still exists, so it could recreate a key that a flag or earlier code removed?"
-examples = ["@@ -645,6 +647,35 @@ private function handleTableReport($idSite, $dataTable, &$reportMetadata, $showR\n         ];\n     }\n \n+    /**\n+     * Adds column translations, metric types and metric documentation for the percent-of-total\n+     * metrics the DataTablePostProcessor registered on the table (eg,\n+     * 'nb_visits_percent_of_total'), so their values are kept in the processed report data\n+     * and described in its metadata.\n+     *\n+     * @param DataTable|DataTable\\Map $dataTable\n+     * @param array $columns\n+     * @param array $reportMetadata\n+     * @return array\n+     */\n+    private function addPercentOfTotalColumns($dataTable, $columns, &$reportMetadata)\n+    {\n+        $tables = $dataTable instanceof DataTable\\Map ? $dataTable->getDataTables() : [$dataTable];\n+\n+        foreach ($tables as $table) {\n+            $extraProcessedMetrics = $table->getMetadata(DataTable::EXTRA_PROCESSED_METRICS_METADATA_NAME) ?: [];\n+            foreach ($extraProcessedMetrics as $metric) {\n+                if ($metric instanceof PercentOfReportTotal) {\n+                    $columns[$metric->getName()] = $metric->getTranslatedName();\n+                    $reportMetadata['metricTypes'][$metric->getName()] = $metric->getSemanticType();\n+                    $reportMetadata['metricsDocumentation'][$metric->getName()] = $metric->getDocumentation();", "@@ -668,7 +668,12 @@ class ProcessedReport\n                 if ($metric instanceof PercentOfReportTotal) {\n                     $columns[$metric->getName()] = $metric->getTranslatedName();\n                     $reportMetadata['metricTypes'][$metric->getName()] = $metric->getSemanticType();\n+\n+                    // hideMetricsDoc=1 removes the documentation from the metadata entirely,\n+                    // recreating the key here would undo that\n+                    if (isset($reportMetadata['metricsDocumentation'])) {\n+                        $reportMetadata['metricsDocumentation'][$metric->getName()] = $metric->getDocumentation();\n+                    }\n                 }\n             }\n         }"]
 semgrep = "semgrep/learned/php/mined-php-recreated-removed-array-key.yaml"
 semgrep_asks = 1
 proposed = "warning"
@@ -332,8 +323,7 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25032#discussion
 measured = {}
 trigger = ""
 question = "Does this hunk place a try/finally cleanup around only part of an operation, so a failure before the try still leaves state behind?"
-examples = ["", "@@ -870,45 +870,47 @@ class API extends \\Piwik\\Plugin\\API\n \n         Context::changeIdSite($report['idsite'], function () use ($report, $idReport, $date, $force) {\n \n+            $outputFilename = null;\n \n             try {\n+                $language = \\Piwik\\Plugins\\LanguagesManager\\API::getInstance()->getLanguageForUser($report['login']);\n+\n+                // generate report\n+                $this->enableSaveReportOnDisk = true;\n+                try {\n+                    [$outputFilename, $prettyDate, $reportSubject, $reportTitle, $additionalFiles] =\n+                        $this->generateReport(\n+                            $idReport,\n+                            $date,\n+                            $language,\n+                            self::OUTPUT_SAVE_ON_DISK,\n+                            $report['period_param'] ?? false\n+                        );\n+                } catch (NoAccessException $e) {\n+                    // This might occur if for some reason a report exists where the user does no longer have access to\n+                    // the configured site. Normally those reports should be automatically deleted.\n+                    Log::info(\"Skipping report as user does no longer have access to configured site\");\n+                    return;\n+                } catch (\\Throwable $e) {\n+                    throw new RetryableException($e->getMessage());\n+                } finally {\n+                    // Always clear the flag, regardless of how we leave the block. This is a singleton, so a value\n+                    // left behind here would stay set for the rest of the process and affect later requests.\n+                    $this->enableSaveReportOnDisk = false;\n+                }\n+\n+                if (!file_exists($outputFilename)) {\n+                    throw new Exception(\"The report file wasn't found in $outputFilename\");\n+                }\n+\n+                $contents = file_get_contents($outputFilename);\n+\n+                if (empty($contents)) {\n+                    Log::warning(\"Scheduled report file '%s' exists but is empty!\", $outputFilename);\n+                }\n+\n+                $reportType = $report['type'];\n+\n                 /**\n                  * Triggered when sending scheduled reports.\n                  *"]
-semgrep_asks = 1
+semgrep_asks = 2
 proposed = "warning"
 
 [[rule]]
@@ -346,8 +336,333 @@ evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25120#discussion
 measured = {}
 trigger = "emptyNode|attribute|row"
 question = "Does this hunk build an empty XML or HTML element as a start tag with no self-closing slash or end tag, producing malformed markup?"
-examples = ["@@ -126,16 +126,21 @@ private function renderArray(array $array, string $prefixLines): string\n         foreach ($array as $key => $value) {\n             // based on the type of array & the key, determine how this node will look\n             if ($isAssociativeArray) {\n-                if (strpos($key, '=') !== false) {\n-                    [$keyAttributeName, $key] = explode('=', $key, 2);\n+                // a key like `idgoal=1` is rendered as a row attribute for backwards compatibility,\n+                // but only when the part in front of the `=` can be used as an attribute name\n+                if (strpos($key, '=') !== false && self::isValidXmlTagName(strstr($key, '=', true))) {\n+                    [$keyAttributeName, $keyAttributeValue] = explode('=', $key, 2);\n+                    $attribute = $keyAttributeName . '=\"' . self::formatAttributeValueXml($keyAttributeValue) . '\"';\n \n-                    $prefix = \"<row $keyAttributeName=\\\"$key\\\">\";\n+                    $prefix = \"<row $attribute>\";\n                     $suffix = \"</row>\";\n-                    $emptyNode = \"<row $keyAttributeName=\\\"$key\\\">\";\n+                    $emptyNode = \"<row $attribute>\";", "@@ -134,7 +134,7 @@ class Xml extends Renderer\n \n                     $prefix = \"<row $attribute>\";\n                     $suffix = \"</row>\";\n+                    $emptyNode = \"<row $attribute/>\";\n                 } elseif (!self::isValidXmlTagName($key)) {\n                     $attribute = 'key=\"' . self::formatAttributeValueXml($key) . '\"';\n "]
 semgrep = "semgrep/learned/php/mined-php-xml-unclosed-empty-element.yaml"
 semgrep_asks = 1
 proposed = "error"
+
+[[rule]]
+id = "php-union-type-missing-null"
+tier = "info"
+title = "Parameter with null default value omits null from union type"
+look_for = "a parameter with a default value of null whose union type declaration does not include null as an allowed type"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/51356#discussion_r1595407297", "fix" = "cae2b0280c41092a2a15461b110900faf379950b"}, {"url" = "https://github.com/laravel/framework/pull/51356#discussion_r1595407451", "fix" = "cae2b0280c41092a2a15461b110900faf379950b"}, {"url" = "https://github.com/laravel/framework/pull/51356#discussion_r1595407748", "fix" = "cae2b0280c41092a2a15461b110900faf379950b"}, {"url" = "https://github.com/laravel/framework/pull/31425#discussion_r377690121", "fix" = "1e36b9186fecdf7e675d0ffe8142f54d4ea16229"}, {"url" = "https://github.com/laravel/framework/pull/31425#discussion_r377690199", "fix" = "1e36b9186fecdf7e675d0ffe8142f54d4ea16229"}, {"url" = "https://github.com/laravel/framework/pull/31246#discussion_r371245013", "fix" = "bccf980c3f647ca38a3ee89ebce9186e22607da9"}, {"url" = "https://github.com/laravel/framework/pull/31246#discussion_r371245184", "fix" = "bccf980c3f647ca38a3ee89ebce9186e22607da9"}]
+measured = {}
+trigger = "param|var|callable"
+question = "Does this parameter or property type omit null even though the value can be null, such as a null default or an unset value?"
+examples = ["@@ -492,6 +492,28 @@ public function where($key, $operator = null, $value = null)\n         return $this->filter($this->operatorForWhere(...func_get_args()));\n     }\n \n+    /**\n+     * Filter items where the given key is not null.\n+     *\n+     * @param  string  $key", "@@ -495,7 +495,7 @@ trait EnumeratesValues\n     /**\n      * Filter items where the given key is not null.\n      *\n+     * @param  string|null  $key\n      * @return static\n      */\n     public function whereNull($key = null)"]
+semgrep_asks = 1
+
+[[rule]]
+id = "php-union-type-contains-mixed"
+tier = "info"
+title = "Union type contains mixed alongside other types"
+look_for = "A type declaration or docblock type annotation that combines mixed with another type in a union type, which is redundant because mixed already represents every type."
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/44395#discussion_r988838670", "fix" = "c5ead68ec3bc99bda04bf45d49d7d34b94a89276"}, {"url" = "https://github.com/laravel/framework/pull/42184#discussion_r861747932", "fix" = "b1751f82279210185f7351607feb69ef19e74018"}, {"url" = "https://github.com/laravel/framework/pull/39392#discussion_r738072092", "fix" = "0e0c9f71283a2197adfbba9d3940f401d2fc06c6"}]
+measured = {}
+trigger = "mixed"
+question = "Does the diff hunk add a type declaration or docblock annotation that combines mixed with another type in a union type?"
+examples = ["@@ -107,7 +107,7 @@ public function whereAllType(array $bindings): self\n      * Asserts that the property contains the expected values.\n      *\n      * @param  string  $key\n-     * @param  array|string  $expected\n+     * @param  array|Closure|mixed  $expected", "@@ -107,7 +107,7 @@ trait Matching\n      * Asserts that the property contains the expected values.\n      *\n      * @param  string  $key\n+     * @param  mixed  $expected\n      * @return $this\n      */\n     public function whereContains(string $key, $expected)"]
+semgrep_asks = 1
+
+[[rule]]
+id = "php-regex-unicode-property-missing-u"
+tier = "info"
+title = "PCRE pattern using Unicode property escape without u modifier"
+look_for = "A regular expression containing a Unicode property escape that omits the 'u' pattern modifier, preventing correct matching of multi-byte UTF-8 characters."
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/36960#discussion_r617441397", "fix" = "0782273481a7c844d5909874d5539d9aa336f797"}, {"url" = "https://github.com/laravel/framework/pull/36960#discussion_r617441525", "fix" = "0782273481a7c844d5909874d5539d9aa336f797"}, {"url" = "https://github.com/laravel/framework/pull/36960#discussion_r617441584", "fix" = "0782273481a7c844d5909874d5539d9aa336f797"}]
+measured = {}
+trigger = "preg_match|preg_match_all|preg_replace|preg_split"
+question = "Does the diff hunk add a regular expression containing a Unicode property escape without the 'u' pattern modifier?"
+examples = ["@@ -0,0 +1,252 @@\n+<?php\n+\n+namespace Illuminate\\Validation\\Rules;\n+\n+use Illuminate\\Container\\Container;\n+use Illuminate\\Contracts\\Validation\\DataAwareRule;\n+use Illuminate\\Contracts\\Validation\\Rule;\n+use Illuminate\\Contracts\\Validation\\UncompromisedVerifier;\n+use Illuminate\\Support\\Arr;\n+use Illuminate\\Support\\Facades\\Validator;\n+\n+class Password implements Rule, DataAwareRule\n+{\n+    /**\n+     * The data under validation.\n+     *\n+     * @var array\n+     */\n+    protected $data;\n+\n+    /**\n+     * The minimum size of the password.\n+     *\n+     * @var int\n+     */\n+    protected $min = 8;\n+\n+    /**\n+     * If the password requires at least one uppercase and one lowercase letter.\n+     *\n+     * @var bool\n+     */\n+    protected $mixedCase = false;\n+\n+    /**\n+     * If the password requires at least one letter.\n+     *\n+     * @var bool\n+     */\n+    protected $letters = false;\n+\n+    /**\n+     * If the password requires at least one number.\n+     *\n+     * @var bool\n+     */\n+    protected $numbers = false;\n+\n+    /**\n+     * If the password requires at least one symbol.\n+     *\n+     * @var bool\n+     */\n+    protected $symbols = false;\n+\n+    /**\n+     * If the password should has not been compromised in data leaks.\n+     *\n+     * @var bool\n+     */\n+    protected $uncompromised = false;\n+\n+    /**\n+     * The number of times a password can appear in data leaks before being consider compromised.\n+     *\n+     * @var int\n+     */\n+    protected $uncompromisedThreshold = 0;\n+\n+    /**\n+     * The failure messages, if any.\n+     *\n+     * @var array\n+     */\n+    protected $messages = [];\n+\n+    /**\n+     * Create a new rule instance.\n+     *\n+     * @param  int  $min\n+     * @return void\n+     */\n+    public function __construct($min)\n+    {\n+        $this->min = max((int) $min, 1);\n+    }\n+\n+    /**\n+     * Set the data under validation.\n+     *\n+     * @param  array  $data\n+     * @return $this\n+     */\n+    public function setData($data)\n+    {\n+        $this->data = $data;\n+\n+        return $this;\n+    }\n+\n+    /**\n+     * Sets the minimum size of the password.\n+     *\n+     * @param  int $size\n+     * @return $this\n+     */\n+    public static function min($size)\n+    {\n+        return new static($size);\n+    }\n+\n+    /**\n+     * Ensures the password has not been compromised in data leaks.\n+     *\n+     * @param  int  $threshold\n+     * @return $this\n+     */\n+    public function uncompromised($threshold = 0)\n+    {", "@@ -195,15 +195,15 @@ class Password implements Rule, DataAwareRule\n             $this->fail('The :attribute must contain at least one uppercase and one lowercase letter.');\n         }\n \n+        if ($this->letters && ! preg_match('/\\pL/u', $value)) {\n             $this->fail('The :attribute must contain at least one letter.');\n         }\n \n+        if ($this->symbols && ! preg_match('/\\p{Z}|\\p{S}|\\p{P}/u', $value)) {\n             $this->fail('The :attribute must contain at least one symbol.');\n         }\n \n+        if ($this->numbers && ! preg_match('/\\pN/u', $value)) {\n             $this->fail('The :attribute must contain at least one number.');\n         }\n "]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-regex-unicode-property-missing-u.yaml"
+proposed = "warning"
+
+[[rule]]
+id = "php-method-exists-swapped-arguments"
+tier = "info"
+title = "method_exists called with arguments in reverse order"
+look_for = "A call to method_exists where the method name string is passed as the first argument instead of the target object or class name."
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/36037#discussion_r563866811", "fix" = "e56a6526d598c69d92d4137ee2b9467cd2f60fc0"}]
+measured = {}
+trigger = "method_exists"
+question = "Does the diff hunk call method_exists with the method name as the first argument instead of the object or class?"
+examples = ["@@ -0,0 +1,37 @@\n+<?php\n+\n+namespace Illuminate\\View;\n+\n+use ErrorException;\n+\n+class ViewException extends ErrorException\n+{\n+    /**\n+     * Report the exception.\n+     *\n+     * @return void\n+     */\n+    public function report()\n+    {\n+        $exception = $this->getPrevious();\n+\n+        if ($exception && method_exists('report', $exception)) {", "@@ -15,7 +15,7 @@ class ViewException extends ErrorException\n     {\n         $exception = $this->getPrevious();\n \n+        if ($exception && method_exists($exception, 'report')) {\n             $exception->report();\n         }\n     }"]
+semgrep = "semgrep/learned/php/mined-php-method-exists-swapped-arguments.yaml"
+proposed = "error"
+
+[[rule]]
+id = "php-parse-url-optional-component"
+tier = "info"
+title = "Optional component from parse_url accessed without null check"
+look_for = "An optional URL component like port or query accessed directly from the array returned by parse_url without checking if the key exists or providing a fallback."
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/36861#discussion_r606644226", "fix" = "3aa902f184fdb672e4709e4005917cd8d8e0dfba"}]
+measured = {}
+trigger = "parse_url|port"
+question = "Does the diff hunk access an optional component from the array returned by parse_url without checking its existence or using a fallback?"
+examples = ["@@ -631,7 +631,7 @@ protected function replaceBaseUrl($uri, $url)\n     {\n         $parsed = parse_url($url);\n \n-        return $uri->withScheme($parsed['scheme'])->withHost($parsed['host']);\n+        return $uri->withScheme($parsed['scheme'])->withHost($parsed['host'])->withPort($parsed['port']);", "@@ -631,7 +631,10 @@ class FilesystemAdapter implements CloudFilesystemContract\n     {\n         $parsed = parse_url($url);\n \n+        return $uri\n+            ->withScheme($parsed['scheme'])\n+            ->withHost($parsed['host'])\n+            ->withPort($parsed['port'] ?? null);\n     }\n \n     /**"]
+semgrep = "semgrep/learned/php/mined-php-parse-url-optional-component.yaml"
+proposed = "warning"
+
+[[rule]]
+id = "php-loose-null-comparison"
+tier = "info"
+title = "Loose ==/!= comparison with null matches falsy values"
+look_for = "a comparison to null using the loose == or != operator, or a loose '=='/'!=' operator string passed to a where-like helper, which also matches '', 0, 0.0, false and empty arrays"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/31425#discussion_r377536449", "fix" = "d16b0dd591c93954a2187a8235cfcaa0e513f4c1"}]
+measured = {}
+trigger = "null"
+question = "Does this code compare to null using a loose ==/!= operator or a loose where-operator, so falsy values like '' or 0 are also treated as null?"
+examples = ["@@ -492,6 +492,28 @@ public function where($key, $operator = null, $value = null)\n         return $this->filter($this->operatorForWhere(...func_get_args()));\n     }\n \n+    /**\n+     * Filter items where the given key is not null.\n+     *\n+     * @param  string  $key\n+     * @return static\n+     */\n+    public function whereNull($key)\n+    {\n+        return $this->where($key, null);\n+    }\n+\n+    /**\n+     * Filter items where the given key is null.\n+     *\n+     * @param  string  $key\n+     * @return static\n+     */\n+    public function whereNotNull($key)\n+    {\n+        return $this->where($key, '!=', null);", "@@ -511,7 +511,7 @@ trait EnumeratesValues\n      */\n     public function whereNotNull($key)\n     {\n+        return $this->where($key, '!==', null);\n     }\n \n     /**"]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-loose-null-comparison.yaml"
+
+[[rule]]
+id = "php-falsy-check-ignores-zero-or-empty"
+tier = "info"
+title = "Falsy or null-only guard ignores 0 or empty string as a distinct value"
+look_for = "a value guarded with is_null or a truthiness test when 0 or an empty string is a distinct state that must be handled separately, so a valid falsy value takes the wrong branch"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/35487#discussion_r536010726", "fix" = "a83c05b6aa1fde1ec875c6cc7b389843b12e8dc9"}, {"url" = "https://github.com/laravel/framework/pull/32393#discussion_r409049694", "fix" = "747a244fcabc840cd7c74947fa4fa8f82a118029"}]
+measured = {}
+trigger = "is_null|empty|length|offset"
+question = "Does this guard treat only null or truthiness as present when 0 or an empty string is a distinct value the code must handle differently?"
+examples = ["@@ -233,7 +233,7 @@ public function morphTo($name = null, $type = null, $id = null, $ownerKey = null\n         // If the type value is null it is probably safe to assume we're eager loading\n         // the relationship. In this case we'll just pass in a dummy query where we\n         // need to remove any eager loads that may already be defined on a model.\n-        return empty($class = $this->{$type})\n+        return is_null($class = $this->{$type})", "@@ -233,7 +233,7 @@ trait HasRelationships\n         // If the type value is null it is probably safe to assume we're eager loading\n         // the relationship. In this case we'll just pass in a dummy query where we\n         // need to remove any eager loads that may already be defined on a model.\n+        return is_null($class = $this->{$type}) || $class === ''\n                     ? $this->morphEagerTo($name, $type, $id, $ownerKey)\n                     : $this->morphInstanceTo($class, $name, $type, $id, $ownerKey);\n     }"]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-falsy-check-ignores-zero-or-empty.yaml"
+
+[[rule]]
+id = "php-resource-release-missing-finally"
+tier = "info"
+title = "Acquired lock or resource released after a throwing operation without finally"
+look_for = "an acquired lock, lease, or other resource released after an operation that can throw, with no try/finally around it, so the exception path skips the release"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/34794#discussion_r503325547", "fix" = "62db4ff3953a4c429a580b8822e6550f644f74d3"}]
+measured = {}
+trigger = "release|unlock|finally|lock"
+question = "Does this code acquire a lock or resource, perform an operation that can throw, and release it without a try/finally so an exception skips the release?"
+examples = ["@@ -0,0 +1,79 @@\n+<?php\n+\n+namespace Illuminate\\Queue\\Middleware;\n+\n+use Illuminate\\Contracts\\Cache\\Repository as Cache;\n+\n+class PreventOverlappingJobs\n+{\n+    /**\n+     * The key of the job.\n+     *\n+     * @var string\n+     */\n+    public $key;\n+\n+    /**\n+     * The prefix of the lock key.\n+     *\n+     * @var string\n+     */\n+    public $prefix;\n+\n+    /**\n+     * Create a new overlapping jobs middleware instance.\n+     *\n+     * @param  string  $key\n+     * @param  int  $expiresAt\n+     * @param  string  $prefix\n+     *\n+     * @return void\n+     */\n+    public function __construct($key = '', $prefix = 'overlap:')\n+    {\n+        $this->key = $key;\n+        $this->prefix = $prefix;\n+    }\n+\n+    /**\n+     * Process the job.\n+     *\n+     * @param  mixed  $job\n+     * @param  callable  $next\n+     * @return mixed\n+     */\n+    public function handle($job, $next)\n+    {\n+        $lock = app(Cache::class)->lock($this->getLockKey($job));\n+\n+        if ($lock->get()) {\n+            $next($job);", "@@ -47,9 +47,11 @@ class PreventOverlappingJobs\n         $lock = app(Cache::class)->lock($this->getLockKey($job));\n \n         if ($lock->get()) {\n+            try {\n+                $next($job);\n+            } finally {\n+                $lock->release();\n+            }\n         }\n     }\n "]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-resource-release-missing-finally.yaml"
+
+[[rule]]
+id = "php-global-helper-unavailable"
+tier = "info"
+title = "Global helper function called where it may not be defined"
+look_for = "a call to a global helper such as now() or app() in a component or package that may run without that helper being loaded, where the underlying class method should be called directly"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/34618#discussion_r498199155", "fix" = "98bc589a45eb5ff86165325bfce5c5f1534c0468"}, {"url" = "https://github.com/laravel/framework/pull/33241#discussion_r441445270", "fix" = "45b65e65abddf3de4759fb45fba5d182dc3b866b"}, {"url" = "https://github.com/laravel/framework/pull/29534#discussion_r313195405", "fix" = "44bb8c374a36e00f658f12ced5de64291d6494d0"}]
+measured = {}
+trigger = "now|app|event|redirect|response|value|retry"
+question = "Does this change call a global helper that isn't guaranteed to be defined in the standalone component or minimal framework it ships with, where the underlying class method should be used instead?"
+examples = ["@@ -0,0 +1,40 @@\n+<?php\n+\n+namespace Illuminate\\Console\\Scheduling;\n+\n+use Illuminate\\Console\\Command;\n+\n+class ScheduleWorkCommand extends Command\n+{\n+    /**\n+     * The console command name.\n+     *\n+     * @var string\n+     */\n+    protected $name = 'schedule:work';\n+\n+    /**\n+     * The console command description.\n+     *\n+     * @var string\n+     */\n+    protected $description = 'Start the schedule worker';\n+\n+    /**\n+     * Execute the console command.\n+     *\n+     * @return void\n+     */\n+    public function handle()\n+    {\n+        $this->info('Schedule worker started successfully.');\n+\n+        while (true) {\n+            if (now()->second === 0) {", "@@ -30,7 +31,7 @@ class ScheduleWorkCommand extends Command\n         $this->info('Schedule worker started successfully.');\n \n         while (true) {\n+            if (Carbon::now()->second === 0) {\n                 $this->call('schedule:run');\n             }\n "]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-global-helper-unavailable.yaml"
+
+[[rule]]
+id = "php-replace-all-instead-of-first"
+tier = "info"
+title = "Replace-all used where only the first occurrence should be replaced"
+look_for = "a replace-all call such as Str::replace or str_replace used where only the first occurrence should be replaced, so an additional occurrence later in the string is also changed"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/34938#discussion_r510818378", "fix" = "8cb5a31bec0ae7f0c002b5afdd186e0cf70fff4d"}]
+measured = {}
+trigger = "replace"
+question = "Does this change replace all occurrences when only the first occurrence should be replaced, so a repeated value later in the string would be wrongly changed?"
+examples = ["@@ -95,9 +95,7 @@ protected function buildClass($name)\n      */\n     protected function getPath($name)\n     {\n-        $name = Str::replaceFirst('App\\\\', '', $name);\n-\n-        $name = Str::finish($this->argument('name'), 'Factory');\n+        $name = Str::of($name)->replace('App\\\\', '')->finish('Factory');", "@@ -95,7 +95,7 @@ class FactoryMakeCommand extends GeneratorCommand\n      */\n     protected function getPath($name)\n     {\n+        $name = Str::of($name)->replaceFirst('App\\\\', '')->finish('Factory');\n \n         return $this->laravel->databasePath().'/factories/'.str_replace('\\\\', '/', $name).'.php';\n     }"]
+semgrep_asks = 1
+
+[[rule]]
+id = "php-docblock-type-too-broad"
+tier = "info"
+title = "Docblock declares a broader type than the code guarantees"
+look_for = "a docblock @param, @return, or @var annotation that states a broader type (such as int, \\Closure, or mixed) than the method or property actually guarantees, when the code only ever produces or accepts a narrower type"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/56946#discussion_r2377937544", "fix" = "c432c1f2f29bedb7beeb27a5cfa883242c9554ce"}, {"url" = "https://github.com/laravel/framework/pull/56946#discussion_r2377954233", "fix" = "c432c1f2f29bedb7beeb27a5cfa883242c9554ce"}, {"url" = "https://github.com/laravel/framework/pull/56946#discussion_r2377956873", "fix" = "c432c1f2f29bedb7beeb27a5cfa883242c9554ce"}, {"url" = "https://github.com/laravel/framework/pull/56946#discussion_r2377959749", "fix" = "c432c1f2f29bedb7beeb27a5cfa883242c9554ce"}, {"url" = "https://github.com/laravel/framework/pull/56946#discussion_r2378012512", "fix" = "c432c1f2f29bedb7beeb27a5cfa883242c9554ce"}, {"url" = "https://github.com/laravel/framework/pull/56534#discussion_r2250931807", "fix" = "60807897959bd759eada2edf0c57ae8fdf8024ac"}, {"url" = "https://github.com/laravel/framework/pull/56420#discussion_r2231798662", "fix" = "27290a567cca3c0410e6546656053bda8e841741"}, {"url" = "https://github.com/laravel/framework/pull/56096#discussion_r2160134564", "fix" = "aa1af2bd84ab4f5743b2e0cb34a4e2d186c0840b"}, {"url" = "https://github.com/laravel/framework/pull/55663#discussion_r2077197840", "fix" = "2531a50e5c3de6f6c47f4f017cfa3105c528e365"}, {"url" = "https://github.com/laravel/framework/pull/54065#discussion_r1901527357", "fix" = "a71a7f32450cfd28c94ba651fa866c2181e2dc78"}]
+measured = {}
+trigger = "param|return|var"
+question = "Does this docblock hunk annotate a broader type than the value actually requires, such as string for a value that must be a class name?"
+examples = ["@@ -0,0 +1,17 @@\n+<?php\n+\n+namespace Illuminate\\Database\\Eloquent\\Attributes;\n+\n+use Attribute;\n+\n+#[Attribute(Attribute::TARGET_CLASS)]\n+class UseFactory\n+{\n+    /**\n+     * Create a new attribute instance.\n+     *\n+     * @param  string  $factoryClass", "@@ -10,7 +10,7 @@ class UseFactory\n     /**\n      * Create a new attribute instance.\n      *\n+     * @param  class-string $factoryClass\n      * @return void\n      */\n     public function __construct(public string $factoryClass) {}"]
+semgrep_asks = 1
+
+[[rule]]
+id = "php-bypass-accessor-side-effects"
+tier = "info"
+title = "Raw property access or bare getter assignment skips accessor/mutator side effects"
+look_for = "a raw property read or a property assigned from a bare getter's result, where a dedicated accessor or mutator method exists that also applies required fallback, normalization, or side effects (such as wiring a connection), so that extra logic is skipped"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/58288#discussion_r2663211427", "fix" = "3f9083b817419b2358c9deab088249ad11e8d27b"}, {"url" = "https://github.com/laravel/framework/pull/58288#discussion_r2663213410", "fix" = "3f9083b817419b2358c9deab088249ad11e8d27b"}, {"url" = "https://github.com/laravel/framework/pull/58331#discussion_r2674830770", "fix" = "cd0d9ec9f858395fb7c32cd42cc692593b0c2bde"}]
+measured = {}
+trigger = "getDefault|useDefault|latestPdoTypeRetrieved"
+question = "Does the added line assign a property from a bare getter or read a raw property, instead of calling the accessor or mutator method that also performs the required wiring, fallback, or side effects?"
+examples = ["@@ -232,6 +232,24 @@ public function __construct($pdo, $database = '', $tablePrefix = '', array $conf\n         $this->useDefaultPostProcessor();\n     }\n \n+    /**\n+     * Prepare the instance for cloning.\n+     *\n+     * @return void\n+     */\n+    public function __clone()\n+    {\n+        // When cloning, we need to re-initialize the grammars and post processor\n+        // so they reference the cloned connection instead of the original.\n+        $this->queryGrammar = $this->getDefaultQueryGrammar();", "@@ -241,9 +241,9 @@ class Connection implements ConnectionInterface\n     {\n         // When cloning, we need to re-initialize the grammars and post processor\n         // so they reference the cloned connection instead of the original.\n+        $this->useDefaultQueryGrammar();\n \n+        $this->useDefaultPostProcessor();\n \n         if (! is_null($this->schemaGrammar)) {\n             $this->useDefaultSchemaGrammar();"]
+semgrep_asks = 1
+semgrep_broad = 6
+proposed = "warning"
+
+[[rule]]
+id = "php-redundant-type-check-after-cast"
+tier = "info"
+title = "Type check is always true after a cast or type hint to the same type"
+look_for = "a value that was already cast or type-hinted to a type is then guarded with the matching is_* function for that same type, so the check is always true and the guard is dead"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/54724#discussion_r1962983016", "fix" = "1e6b43566c71182fc321a41ffb5406e2a747af75"}]
+measured = {}
+trigger = ""
+question = "Does the added line check is_int (or the matching is_* function) on a value already cast or type-hinted to that same type, making the check always true?"
+examples = ["@@ -96,7 +96,7 @@ class ServeCommand extends Command\n     #[\\Override]\n     protected function initialize(InputInterface $input, OutputInterface $output)\n     {\n-        $this->phpServerWorkers = transform(env('PHP_CLI_SERVER_WORKERS', 1), function ($workers) {\n+        $this->phpServerWorkers = transform((int) env('PHP_CLI_SERVER_WORKERS', 1), function (int $workers) {\n             if (! is_int($workers) || $workers < 2) {", "@@ -97,7 +97,7 @@ class ServeCommand extends Command\n     protected function initialize(InputInterface $input, OutputInterface $output)\n     {\n         $this->phpServerWorkers = transform((int) env('PHP_CLI_SERVER_WORKERS', 1), function (int $workers) {\n+            if ($workers < 2) {\n                 return false;\n             }\n "]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-redundant-type-check-after-cast.yaml"
+
+[[rule]]
+id = "php-flag-gates-decode-of-persisted-value"
+tier = "info"
+title = "A mutable flag gates both encoding and decoding of persisted values"
+look_for = "a mutable static flag or config toggle controls both how a value is encoded when stored and how it is decoded when read, so a value stored under one flag value is left unresolved or misread after the flag changes"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/58482#discussion_r2724476790", "fix" = "f39c9ed361dc1689ba0639d6846f779a0a364c4f"}, {"url" = "https://github.com/laravel/framework/pull/58482#discussion_r2724907224", "fix" = "c475eac17ca3b916e6b1e87d56d34ee7df6900ba"}]
+measured = {}
+trigger = ""
+question = "Does the read/decode path gate resolution on the same mutable flag or setting that controls how the value was written or encoded, so previously stored values are left unresolved when the flag changes?"
+examples = ["@@ -44,15 +46,15 @@ class ModelIdentifier\n     /**\n      * Create a new model identifier.\n      *\n-     * @param  class-string<\\Illuminate\\Database\\Eloquent\\Model>  $class\n+     * @param  class-string<\\Illuminate\\Database\\Eloquent\\Model>|null  $class\n      * @param  mixed  $id\n      * @param  array  $relations\n      * @param  mixed  $connection\n      */\n     public function __construct($class, $id, array $relations, $connection)\n     {\n+        $this->class = $class === null ? null : Relation::getMorphAlias($class);", "@@ -53,7 +58,11 @@ class ModelIdentifier\n      */\n     public function __construct($class, $id, array $relations, $connection)\n     {\n+        if ($class !== null && self::$useMorphMap) {\n+            $class = Relation::getMorphAlias($class);\n+        }\n+\n+        $this->class = $class;\n         $this->id = $id;\n         $this->relations = $relations;\n         $this->connection = $connection;"]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-flag-gates-decode-of-persisted-value.yaml"
+proposed = "warning"
+
+[[rule]]
+id = "php-native-function-swap-empty-return"
+tier = "info"
+title = "Function swap changes the empty-input return value"
+look_for = "a function is swapped for a near-equivalent alternative whose return value on empty input differs from the original (false instead of null), without preserving the original's edge-case return"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/56706#discussion_r2292618757", "fix" = "19e19766b26bfb8143d994e71b60bf7125318a0a"}]
+measured = {}
+trigger = "array_first|array_last"
+question = "Does the added line replace a native function with an alternative whose return on an empty array differs (null instead of false), without preserving the original false return?"
+examples = ["@@ -203,7 +203,7 @@ function data_forget(&$target, $key)\n      */\n     function head($array)\n     {\n-        return reset($array);\n+        return array_first($array);", "@@ -203,7 +203,7 @@ if (! function_exists('head')) {\n      */\n     function head($array)\n     {\n+        return empty($array) ? false : array_first($array);\n     }\n }\n "]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-native-function-swap-empty-return.yaml"
+proposed = "warning"
+
+[[rule]]
+id = "php-class-exists-for-loaded-check"
+tier = "info"
+title = "class_exists used to detect whether something is actually loaded or enabled"
+look_for = "a class_exists check used to decide whether a provider, feature, or integration is actually registered or enabled, when the class merely being defined does not mean it is loaded or active"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/61157#discussion_r3771552574", "fix" = "7ceb81df63fa359be1bf837c8d66fd90e4f7c044"}]
+measured = {}
+trigger = "class_exists"
+question = "Does the added line use class_exists to decide whether a provider or feature is active, when the class being defined does not mean it is registered or enabled?"
+examples = ["@@ -96,7 +97,7 @@ public static function registerDefaults()\n         self::artisan('serve', 'server');\n         self::artisan('queue:listen --tries=1 --timeout=0', 'queue');\n \n-        if (function_exists('pcntl_fork')) {\n+        if (function_exists('pcntl_fork') && class_exists(PailServiceProvider::class)) {", "@@ -97,7 +97,7 @@ class DevCommands\n         self::artisan('serve', 'server');\n         self::artisan('queue:listen --tries=1 --timeout=0', 'queue');\n \n+        if (function_exists('pcntl_fork') && app()->providerIsLoaded(PailServiceProvider::class)) {\n             self::artisan('pail --timeout=0', 'logs');\n         }\n "]
+semgrep_asks = 1
+
+[[rule]]
+id = "php-docblock-invalid-nullable-syntax"
+tier = "info"
+title = "Docblock uses the invalid short nullable syntax ?Type"
+look_for = "a docblock @param, @return, or @var annotation using the short ?Type prefix (e.g. ?class-string) instead of Type|null, which PHPDoc parsers do not recognize"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/53122#discussion_r1798214316", "fix" = "c7970151380a1be7eb9374132de6eb9437529fec"}]
+measured = {}
+trigger = "param|return|var"
+question = "Does this docblock line use the short ?Type prefix instead of Type|null?"
+examples = ["@@ -15,6 +18,27 @@ trait HasCollection\n      */\n     public function newCollection(array $models = [])\n     {\n-        return new static::$collectionClass($models);\n+        $collectionClass = $this->resolveCollectionAttribute() ?? static::$collectionClass;\n+\n+        return new $collectionClass($models);\n+    }\n+\n+    /**\n+     * Resolve the collection class name from the CollectedBy attribute.\n+     *\n+     * @return ?class-string<TCollection>", "@@ -26,7 +26,7 @@ trait HasCollection\n     /**\n      * Resolve the collection class name from the CollectedBy attribute.\n      *\n+     * @return class-string<TCollection>|null\n      */\n     public function resolveCollectionAttribute()\n     {"]
+semgrep = "semgrep/learned/php/mined-php-docblock-invalid-nullable-syntax.yaml"
+
+[[rule]]
+id = "php-null-passed-to-string-function"
+tier = "info"
+title = "Possibly-null value passed to a function that requires a string"
+look_for = "a value that may be null (such as a getter result) passed directly to a function whose parameter is a non-null string like parse_str, strlen, strpos, or htmlspecialchars, causing a TypeError or deprecation"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/53731#discussion_r1866786187", "fix" = "7b923983c0b22f950659d6f7936c3b9096a51b87"}]
+measured = {}
+trigger = "parse_str|strlen|strpos|htmlspecialchars|trim"
+question = "Is a value that can be null passed into this string function without a null guard?"
+examples = ["@@ -0,0 +1,96 @@\n+<?php\n+\n+namespace Illuminate\\Support;\n+\n+use Illuminate\\Contracts\\Support\\Arrayable;\n+use Illuminate\\Support\\Traits\\InteractsWithData;\n+\n+class UriQueryString implements Arrayable\n+{\n+    use InteractsWithData;\n+\n+    /**\n+     * Create a new URI query string instance.\n+     */\n+    public function __construct(Uri $uri)\n+    {\n+        $this->uri = $uri;\n+    }\n+\n+    /**\n+     * Retrieve all data from the instance.\n+     *\n+     * @param  array|mixed|null  $keys\n+     * @return array\n+     */\n+    public function all($keys = null)\n+    {\n+        $query = $this->toArray();\n+\n+        if (! $keys) {\n+            return $query;\n+        }\n+\n+        $results = [];\n+\n+        foreach (is_array($keys) ? $keys : func_get_args() as $key) {\n+            Arr::set($results, $key, Arr::get($query, $key));\n+        }\n+\n+        return $results;\n+    }\n+\n+    /**\n+     * Retrieve data from the instance.\n+     *\n+     * @param  string|null  $key\n+     * @param  mixed  $default\n+     * @return mixed\n+     */\n+    protected function data($key = null, $default = null)\n+    {\n+        return $this->get($key, $default);\n+    }\n+\n+    /**\n+     * Get a query string parameter.\n+     */\n+    public function get(?string $key = null, mixed $default = null): mixed\n+    {\n+        return data_get($this->toArray(), $key, $default);\n+    }\n+\n+    /**\n+     * Get the URL decoded version of the query string.\n+     */\n+    public function decode(): string\n+    {\n+        return rawurldecode((string) $this);\n+    }\n+\n+    /**\n+     * Get the string representation of the query string.\n+     */\n+    public function value(): string\n+    {\n+        return (string) $this;\n+    }\n+\n+    /**\n+     * Convert the query string into an array.\n+     */\n+    public function toArray()\n+    {\n+        parse_str($this->uri->getUri()->getQuery(), $currentQuery);", "@@ -81,7 +81,11 @@ class UriQueryString implements Arrayable\n      */\n     public function toArray()\n     {\n+        if (is_null($query = $this->uri->getUri()->getQuery())) {\n+            return [];\n+        }\n+\n+        parse_str($query, $currentQuery);\n \n         return $currentQuery;\n     }"]
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-null-passed-to-string-function.yaml"
+proposed = "warning"
+
+[[rule]]
+id = "php-null-fallback-condition-includes-fallback"
+tier = "info"
+title = "Null-coalescing fallback guarded by a condition that also requires the fallback to be null"
+look_for = "a fallback assignment guarded by an if that also tests the fallback value is null or empty, so the fallback is only ever assigned its own null and never actually supplies a value"
+stack = "php"
+evidence = [{"url" = "https://github.com/laravel/framework/pull/53144#discussion_r1798679405", "fix" = "452c50d43dc1a13b54383313cca02831015d478d"}]
+measured = {}
+trigger = "is_null"
+question = "Does this null guard also test the fallback value for null, so the fallback can never supply a non-null value?"
+examples = ["@@ -37,6 +37,10 @@ public function __construct(Blueprint $blueprint, $attributes = [])\n      */\n     public function constrained($table = null, $column = 'id', $indexName = null)\n     {\n+        if (is_null($table) && is_null($this->table)) {", "@@ -37,9 +37,7 @@ class ForeignIdColumnDefinition extends ColumnDefinition\n      */\n     public function constrained($table = null, $column = 'id', $indexName = null)\n     {\n+        $table ??= $this->table;\n \n         return $this->references($column, $indexName)->on($table ?? Str::of($this->name)->beforeLast('_'.$column)->plural());\n     }"]
+semgrep = "semgrep/learned/php/mined-php-null-fallback-condition-includes-fallback.yaml"
+
+[[rule]]
+id = "php-localized-message-comparison"
+tier = "info"
+title = "Control flow depends on comparing a translated message string"
+look_for = "a branch condition that compares a translated or localized error/status message string instead of a state flag, so changing locale or wording silently changes behavior"
+stack = "php"
+evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25621#discussion_r4457447151", "fix" = "1808671c1e7925f0640ecbd7cbfe7f54ef8b529c"}]
+measured = {}
+trigger = "translate"
+question = "Does this branch decide behavior by comparing a translated message string instead of a state flag?"
+semgrep = "semgrep/learned/php/mined-php-localized-message-comparison.yaml"
+
+[[rule]]
+id = "php-nonce-forwarded-after-verification"
+tier = "info"
+title = "Verified one-time token forwarded instead of regenerated"
+look_for = "a nonce or one-time token that was verified and consumed being forwarded into a redirect or form parameter instead of issuing a fresh token, so its expiry still counts from the original issue"
+stack = "php"
+evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25669#discussion_r4454456922", "fix" = "76c436aace63fc5aed2e7e30fd83bde1ebd8ba72"}]
+measured = {}
+trigger = "nonce|verifyNonce"
+question = "Is a verified nonce forwarded here instead of issuing a fresh one?"
+semgrep_asks = 1
+
+[[rule]]
+id = "php-grouping-field-first-wins"
+tier = "info"
+title = "Field in a grouped bucket is written only for the first item"
+look_for = "a field assigned only in the branch that first creates a grouped bucket, so later items' values for that field are silently dropped"
+stack = "php"
+evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25555#discussion_r4358328291", "fix" = "8bceab30619ca38044ae9ed01c7eaec7a81dc7c6"}]
+measured = {}
+trigger = ""
+question = "Is this field written only when the group is first created, dropping later items' values for it?"
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-grouping-field-first-wins.yaml"
+
+[[rule]]
+id = "php-unique-id-blocks-replacement"
+tier = "info"
+title = "Persistent notification keyed by a random token never replaces the previous one"
+look_for = "a persistent notification or stored summary keyed by an id that includes a random or one-time token, so each occurrence creates a new entry instead of replacing the last one"
+stack = "php"
+evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25552#discussion_r4361548122", "fix" = "064bf82eeb7462bc0a309acb1b5c6af54a9530a1"}]
+measured = {}
+trigger = "notify|Notification"
+question = "Does the id passed to this notification include a per-call token so a new notification can never replace the previous one?"
+semgrep_asks = 1
+semgrep = "semgrep/learned/php/mined-php-unique-id-blocks-replacement.yaml"
+
+[[rule]]
+id = "php-single-normalization-lookup"
+tier = "info"
+title = "Lookup matches a value against only one normalization"
+look_for = "a search or lookup that matches stored data against a single normalized form when the data may have been stored under another normalization, so some stored rows are not found"
+stack = "php"
+evidence = [{"url" = "https://github.com/matomo-org/matomo/pull/25506#discussion_r4319151193", "fix" = "dc83864b74f7e74de6c248faa960a838b4e83f32"}, {"url" = "https://github.com/matomo-org/matomo/pull/25506#discussion_r4319161316", "fix" = "dc83864b74f7e74de6c248faa960a838b4e83f32"}]
+measured = {}
+trigger = "search|matching|lookup"
+question = "Does this lookup compare against only one normalization of the value when stored data may use another form?"
+semgrep_asks = 1
 

@@ -1,0 +1,29 @@
+rules:
+  - id: java-log-and-rethrow
+    metadata: {"rule": "java-log-and-rethrow", "evidence": ["https://github.com/apache/kafka/pull/23791#discussion_r4256402883", "https://github.com/apache/kafka/pull/21175#discussion_r2638590481"]}
+    languages:
+      - java
+    message: Catch block only logs and rethrows, duplicating the caller's log
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              try {
+                ...
+              } catch ($TYPE $E) {
+                $LOGGER.$METHOD(...);
+                throw $E;
+              }
+          - pattern: |
+              try {
+                ...
+              } catch ($TYPE $E) {
+                $LOGGER.$METHOD(...);
+                throw $E;
+              } finally {
+                ...
+              }
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: (?i)^(error|warn|warning|info|debug|trace|fatal|severe|log)$
+      - focus-metavariable: $E

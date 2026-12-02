@@ -1,0 +1,17 @@
+rules:
+  - id: unity-container-transform-transfer
+    metadata: {"rule": "unity-container-transform-transfer", "evidence": ["https://github.com/dotnet/maui/pull/32851#discussion_r3300094024", "https://github.com/dotnet/maui/pull/32851#discussion_r3329546579", "https://github.com/dotnet/maui/pull/32851#discussion_r3330557885", "https://github.com/dotnet/maui/pull/32851#discussion_r3331021578"]}
+    languages:
+      - csharp
+    message: Transfer active visual transforms to the wrapper container when wrapping a view
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          void SetupContainer(...) {
+            ...
+          }
+      - pattern: $VIEW.ResetLayerTransform();
+      - pattern-not-inside: |
+          ...
+          $CONTAINER.UpdateTransformation(...);
+          ...

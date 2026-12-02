@@ -1,0 +1,8 @@
+rules:
+  - id: swift-merge-conflict-markers
+    metadata: {"rule": "swift-merge-conflict-markers", "evidence": ["https://github.com/apple/swift-nio/pull/2306#discussion_r1012618658"]}
+    languages:
+      - swift
+    message: Unresolved merge conflict markers left in the file
+    severity: ERROR
+    pattern-regex: "^(<<<<<<<|=======|>>>>>>>)"

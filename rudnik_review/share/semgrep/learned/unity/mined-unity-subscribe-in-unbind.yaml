@@ -1,0 +1,17 @@
+rules:
+  - id: unity-subscribe-in-unbind
+    metadata: {"rule": "unity-subscribe-in-unbind", "evidence": ["https://github.com/ppy/osu/pull/24508#discussion_r1291797552"]}
+    languages:
+      - csharp
+    message: An unbind/unsubscribe method subscribes the handler with += instead of removing it with -=
+    severity: WARNING
+    patterns:
+      - pattern: $OBJ.$EVENT += $HANDLER;
+      - pattern-inside: |
+          private void $F(...)
+          {
+              ...
+          }
+      - metavariable-regex:
+          metavariable: $F
+          regex: (?i)(unbind|unsubscribe|unattach|detach|remove)

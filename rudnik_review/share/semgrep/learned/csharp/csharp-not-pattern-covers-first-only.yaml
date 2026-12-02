@@ -1,0 +1,11 @@
+rules:
+- id: csharp-not-pattern-covers-first-only
+  languages:
+  - regex
+  severity: WARNING
+  message: '`is not A or B` reads as `(not A) or B`: `not` covers only the first pattern, so the test is true for nearly every value; write `is not (A or B)` or `is not A and not B`.'
+  paths:
+    include:
+    - '*.cs'
+  patterns:
+  - pattern-regex: (?m)^(?![ \t]*(?://|/?\*))[^"\n]*?\bis\s+not\s+(?:null|"[^"]*"|[\w.]+)\s+or\s+(?!not\b)

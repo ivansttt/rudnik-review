@@ -1,0 +1,65 @@
+rules:
+  - id: java-format-too-few-args
+    languages: [java]
+    severity: WARNING
+    message: >-
+      The literal format string asks for more arguments than the call passes, so Java throws
+      MissingFormatArgumentException when this line runs. Pass one argument per conversion.
+    # 27 Nov 2026: a conversion is % with flags, width or precision and a letter other than n; "%5%" takes no argument
+    patterns:
+      - pattern-not-inside: String.format("$F", $A, $B, $C, $D, ...)
+      - pattern-not-inside: $O.printf("$F", $A, $B, $C, $D, ...)
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: String.format("$F")
+                  - pattern: String.format(Locale.$L, "$F")
+                  - pattern: $O.printf("$F")
+                  - pattern: '"$F".formatted()'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z]'
+          - patterns:
+              - pattern-either:
+                  - pattern: String.format("$F", $A)
+                  - pattern: String.format(Locale.$L, "$F", $A)
+                  - pattern: $O.printf("$F", $A)
+                  - pattern: '"$F".formatted($A)'
+              - metavariable-regex:
+                  metavariable: $A
+                  regex: '^(".*"|''.*''|-?\d[\w.]*|true|false|\w+\.(size|length|toString|getName|getMessage)\(\)|\w+\.length)$'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z](?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z]'
+          - patterns:
+              - pattern-either:
+                  - pattern: String.format("$F", (String $A))
+                  - pattern: String.format("$F", (int $A))
+                  - pattern: String.format("$F", (long $A))
+                  - pattern: $O.printf("$F", (String $A))
+                  - pattern: $O.printf("$F", (int $A))
+                  - pattern: '"$F".formatted((String $A))'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z](?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z]'
+          - patterns:
+              - pattern-either:
+                  - pattern: String.format("$F", $A, $B)
+                  - pattern: String.format(Locale.$L, "$F", $A, $B)
+                  - pattern: $O.printf("$F", $A, $B)
+                  - pattern: '"$F".formatted($A, $B)'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z](?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z](?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z]'
+          - patterns:
+              - pattern-either:
+                  - pattern: String.format("$F", $A, $B, $C)
+                  - pattern: String.format(Locale.$L, "$F", $A, $B, $C)
+                  - pattern: $O.printf("$F", $A, $B, $C)
+                  - pattern: '"$F".formatted($A, $B, $C)'
+              - metavariable-regex:
+                  metavariable: $F
+                  regex: '^(?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z](?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z](?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z](?:[^%]|%-?\d*[%n])*%[-#+ 0,(\d.]*[a-mo-zA-Z]'
+      - metavariable-regex:
+          metavariable: $F
+          regex: '^[^$<]*$'

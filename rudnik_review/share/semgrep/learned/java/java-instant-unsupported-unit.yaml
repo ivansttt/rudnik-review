@@ -1,0 +1,20 @@
+rules:
+  - id: java-instant-unsupported-unit
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Instant has no calendar, so plus, minus or truncatedTo with WEEKS, MONTHS, YEARS or larger units throws
+      UnsupportedTemporalTypeException at run time. Convert to a zoned date-time first.
+    patterns:
+      - pattern-either:
+          - pattern: (Instant $I).$OP($N, ChronoUnit.$U)
+          - pattern: Instant.now().$OP($N, ChronoUnit.$U)
+          - pattern: Instant.now($CLK).$OP($N, ChronoUnit.$U)
+          - pattern: (Instant $I).$OP(ChronoUnit.$U)
+          - pattern: Instant.now().$OP(ChronoUnit.$U)
+      - metavariable-regex:
+          metavariable: $U
+          regex: ^(WEEKS|MONTHS|YEARS|DECADES|CENTURIES|MILLENNIA|ERAS|FOREVER)$
+      - metavariable-regex:
+          metavariable: $OP
+          regex: ^(plus|minus|truncatedTo)$

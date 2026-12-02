@@ -64,7 +64,7 @@ fingerprint (shortened here).
     rudnik-review check --format sarif   # .rudnik/review.sarif, which a JetBrains IDE opens
     rudnik-review update                 # the next release and its tools
 
-A finding you are sure is wrong: do not work around it. Answer `NOTE-WRONG: <fingerprint>: <why>` in the agent's reply.
+A finding you are sure is wrong: do not work around it. Answer `NOTE-WRONG: <fingerprint>: <why>` in the agent's reply. A note of your own models (`--local`, below) you answer so in a commit message is no longer listed, and is remembered in .rudnik/wrong.json: a later note like three you dismissed in this repository is not listed either.
 
 ## What one check does
 
@@ -79,11 +79,13 @@ Your changed files, formatted, then read by the analysers and, when an agent fin
 vendor than the change's; never on a commit, the pull request or a bare `rudnik-review`. It uses the CLI you are signed in to
 (Codex or Claude Code), never a key from us: with none, it is skipped and says so once.
 
-Your own model, any server speaking OpenAI's chat API (omlx, llama.cpp's, LM Studio, ollama), can ask each learnt rule of the hunks it applies to, at no cost a call; its yes never blocks:
+Your own models, on any server speaking OpenAI's chat API (omlx, llama.cpp's, LM Studio, ollama), review each changed file freely and ask each learnt rule of the hunks it applies to, at no cost a call; a claim is kept when a thinking model traces it real (a Java claim it asks straight, yes or no), and what they find is a note worth a look that never blocks, but for the pair's claims both its models weigh real (below). Serve two, gemma-4-31B-it and Qwen3.8-27B: about 35 GB of weights at 4 bit, about 40 GB with their cache. Each reviews each file and Qwen3.8 traces; they found 73 of 85 real bugs at about two thirds precision, where qwen3-coder-next alone found 59:
 
-    rudnik-review check --local http://localhost:8080/v1#qwen3-coder   # or RUDNIK_REVIEW_LOCAL; no #model: the server's first
+    ollama pull hf.co/unsloth/gemma-4-31B-it-GGUF:Q4_K_M
+    ollama pull hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_M
+    rudnik-review check --local http://localhost:11434/v1   # or RUDNIK_REVIEW_LOCAL
 
-It also reviews each changed file freely, and a thinking model traces each claim; one it finds real is a note that never blocks:
+A claim Qwen3.8 weighs real is asked of gemma too, and blocks (exit 1) when gemma weighs it real as well, each at its cut: the weight its model gives the 41st of the 99 claims of a pack the package holds (review/pack.jsonl, from open-source repositories) that it weighs most real, so a server, model or quantisation that weighs lower moves its cut with it. The pack is weighed once a model and server, two requests a claim, and kept in ~/.cache/rudnik-review. On 41 new bugs that tier was 29 of 29 right and held 17 of them on a GPU server's FP8 models; on a Mac's 4-bit models, which weigh about 1.4 nats lower, the GPU server's cuts as weights held 6 of the bugs (12 of 12 right), and in a replay of the same claims the pack's cuts held 19 at 31 of 31 where those weights held 10. Where the server also lists the pair's trained verifiers, LoRA adapters served as profiles of the two models (on omlx `qwen3.8-27b:v9i-q38` and `gemma-4-31B-it-MLX-4bit:v9i-g31`), they decide which Python and Java claims are kept, in Qwen3.8's place: on 180 new bugs on a Mac the notes were 79% right for Python and 76% for Java where Qwen3.8's were 69% and 65%, and caught 49 and 46 of 60 bugs where it caught 47 and 44; C# is as before. Each claim is two short asks, about 3.4 and 4.4 seconds on an idle Mac, about 9 seconds more a change, and a model and its profile are asked one at a time. On omlx, mlx-community/gemma-4-31b-it-4bit and mlx-community/Qwen3.8-27B-4bit; any name the server gives them will do (`google/gemma-4-31B-it`, `Qwen3.8-27B-FP8`). With less memory, serve one model; it is used alone, the server's first. `#MODEL` names one, comma-separated several, and `--local-verifier` the one that traces. Go's is off (its claims were right about half the time); `git config rudnik-review.free go` turns it on:
 
     rudnik-review check --local http://localhost:11434/v1#qwen2.5-coder:14b --local-verifier http://localhost:11434/v1#qwen3.5:9b   # or RUDNIK_REVIEW_LOCAL_VERIFIER; none: --local's
 

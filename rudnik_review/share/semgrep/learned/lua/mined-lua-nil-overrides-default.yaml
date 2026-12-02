@@ -1,0 +1,10 @@
+rules:
+  - id: lua-nil-overrides-default
+    metadata: {"rule": "lua-nil-overrides-default", "evidence": ["https://github.com/koreader/koreader/pull/7626#discussion_r624710540", "https://github.com/koreader/koreader/pull/7626#discussion_r624710617"]}
+    languages: [lua]
+    severity: WARNING
+    message: Possibly-nil option passed through overrides the callee's default
+    patterns:
+      - pattern-inside: |
+          $OBJ:new(...)
+      - pattern: $FIELD = $SOURCE[$KEY].$FIELD

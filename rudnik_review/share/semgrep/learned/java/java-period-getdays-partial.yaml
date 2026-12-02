@@ -1,0 +1,39 @@
+rules:
+  - id: java-period-getdays-partial
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Period.getDays() returns only the days part of the period between two dates, not its total length; a gap of one
+      month and two days yields 2. Read getMonths/getYears too, or use ChronoUnit.DAYS.between for a day count.
+    pattern-either:
+      - pattern: Period.between($A, $B).getDays()
+      - pattern: (LocalDate $A).until($B).getDays()
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  Period $P = Period.between($A, $B);
+                  ...
+              - pattern-inside: |
+                  Period $P = (LocalDate $A).until($B);
+                  ...
+          - pattern: $P.getDays()
+          - pattern-not-inside: <... $P.getMonths() ...>
+          - pattern-not-inside: |
+              $T $V = <... $P.getMonths() ...>;
+              ...
+          - pattern-not-inside: |
+              <... $P.getMonths() ...>;
+              ...
+          - pattern-not-inside: |
+              if (<... $P.getMonths() ...>) $S;
+              ...
+          - pattern-not-inside: <... $P.toTotalMonths() ...>
+          - pattern-not-inside: |
+              $T $V = <... $P.toTotalMonths() ...>;
+              ...
+          - pattern-not-inside: |
+              <... $P.toTotalMonths() ...>;
+              ...
+          - pattern-not-inside: |
+              if (<... $P.toTotalMonths() ...>) $S;
+              ...

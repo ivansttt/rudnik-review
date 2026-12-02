@@ -1,0 +1,7 @@
+rules:
+  - id: csharp-json-string-raw-decode
+    metadata: {"rule": "csharp-json-string-raw-decode", "evidence": ["https://github.com/dotnet/aspnetcore/pull/41465#discussion_r869679833"]}
+    languages: [csharp]
+    message: JSON string value decoded via raw UTF-8 without unescaping
+    severity: INFO
+    pattern: Encoding.UTF8.GetString($READER.ValueSpan)

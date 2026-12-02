@@ -1,0 +1,8 @@
+rules:
+  - id: csharp-quic-listener-supported
+    metadata: {"rule": "csharp-quic-listener-supported", "evidence": ["https://github.com/dotnet/aspnetcore/pull/42322#discussion_r902912653", "https://github.com/dotnet/aspnetcore/pull/42322#discussion_r902932061", "https://github.com/dotnet/aspnetcore/pull/42322#discussion_r902934702", "https://github.com/dotnet/aspnetcore/pull/42322#discussion_r902934907"]}
+    languages:
+      - csharp
+    message: Check QuicListener.IsSupported instead of QuicConnection.IsSupported for QUIC listener or server support.
+    pattern: QuicConnection.IsSupported
+    severity: INFO

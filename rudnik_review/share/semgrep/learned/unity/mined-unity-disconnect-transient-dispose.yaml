@@ -1,0 +1,19 @@
+rules:
+  - id: unity-disconnect-transient-dispose
+    metadata: {"rule": "unity-disconnect-transient-dispose", "evidence": ["https://github.com/dotnet/maui/pull/36507#discussion_r3583832764"]}
+    message: >-
+      DisconnectHandler can be a transient detach/re-attach, yet this path disposes
+      and nulls a handler-owned resource that the reconnect path reuses, leaving the
+      handler observing a disposed/null resource. Dispose only on final teardown.
+    severity: ERROR
+    languages:
+      - csharp
+    patterns:
+      - pattern: |
+          protected override void DisconnectHandler(...)
+          {
+            ...
+            $RESOURCE?.Dispose();
+            $RESOURCE = null;
+            ...
+          }

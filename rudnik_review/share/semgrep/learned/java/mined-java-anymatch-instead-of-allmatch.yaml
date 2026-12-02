@@ -1,0 +1,13 @@
+rules:
+  - id: java-anymatch-instead-of-allmatch
+    metadata: {"rule": "java-anymatch-instead-of-allmatch", "evidence": ["https://github.com/apache/flink/pull/30016#discussion_r4629751027"]}
+    languages:
+      - java
+    message: anyMatch returns true when one element satisfies the predicate, but the predicate must hold for every element; use allMatch.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          $STREAM.stream().anyMatch($ARG -> $ARG.is($TRAIT))
+      - metavariable-regex:
+          metavariable: $TRAIT
+          regex: .*PRESERVE_TIME_ATTRIBUTES.*

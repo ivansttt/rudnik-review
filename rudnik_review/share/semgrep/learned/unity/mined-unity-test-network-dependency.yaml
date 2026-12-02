@@ -1,0 +1,7 @@
+rules:
+  - id: unity-test-network-dependency
+    metadata: {"rule": "unity-test-network-dependency", "evidence": ["https://github.com/dotnet/maui/pull/37154#discussion_r3739457244", "https://github.com/dotnet/maui/pull/37154#discussion_r3739793174"]}
+    languages: [csharp]
+    severity: WARNING
+    message: Assert against local platform state instead of live remote services in automated tests
+    pattern: $X.ExecuteScriptAsync(...)

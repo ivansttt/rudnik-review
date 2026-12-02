@@ -1,0 +1,16 @@
+rules:
+  - id: php-null-fallback-condition-includes-fallback
+    metadata: {"rule": "php-null-fallback-condition-includes-fallback", "evidence": ["https://github.com/laravel/framework/pull/53144#discussion_r1798679405"]}
+    message: Null-coalescing fallback guarded by a condition that also requires the fallback to be null
+    severity: INFO
+    languages: [php]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if (is_null($X) && is_null($Y)) {
+                $X = $Y;
+              }
+          - pattern: |
+              if ($X === null && $Y === null) {
+                $X = $Y;
+              }

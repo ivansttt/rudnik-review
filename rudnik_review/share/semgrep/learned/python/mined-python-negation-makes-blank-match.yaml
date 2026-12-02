@@ -1,0 +1,12 @@
+rules:
+  - id: python-negation-makes-blank-match
+    metadata: {"rule": "python-negation-makes-blank-match", "evidence": ["https://github.com/crewAIInc/crewAI/pull/9184#discussion_r4496790269"]}
+    languages:
+      - python
+    message: Inverting a filled-false mask makes missing values match the negated condition
+    severity: WARNING
+    pattern-either:
+      - pattern: "~($X.fillna(False, ...))"
+      - pattern: "~($X.fillna(value=False, ...))"
+      - pattern: "~($X.fillna(False, ...). ... .$METHOD(...))"
+      - pattern: "~($X.fillna(value=False, ...). ... .$METHOD(...))"

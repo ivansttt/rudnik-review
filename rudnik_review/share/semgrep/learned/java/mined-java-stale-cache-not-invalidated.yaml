@@ -1,0 +1,28 @@
+rules:
+  - id: java-stale-cache-not-invalidated
+    metadata: {"rule": "java-stale-cache-not-invalidated", "evidence": ["https://github.com/apache/kafka/pull/22213#discussion_r3417141917"]}
+    languages:
+      - java
+    message: Cache or de-duplication field not cleared when the condition stops holding
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          for (...) {
+            ...
+          }
+      - pattern-either:
+          - pattern-inside: |
+              if (!$COND.equals($FIELD)) {
+                ...
+              }
+          - pattern-inside: |
+              if (!$FIELD.equals($COND)) {
+                ...
+              }
+      - pattern: $FIELD = ...;
+      - pattern-not-inside: |
+          $RET $METHOD(...) {
+            ...
+            $FIELD = null;
+            ...
+          }

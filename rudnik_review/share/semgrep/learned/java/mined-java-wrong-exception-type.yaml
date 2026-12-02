@@ -1,0 +1,13 @@
+rules:
+  - id: java-wrong-exception-type
+    metadata: {"rule": "java-wrong-exception-type", "evidence": ["https://github.com/apache/kafka/pull/23961#discussion_r4418843982", "https://github.com/dbeaver/dbeaver/pull/41412#discussion_r3533569967", "https://github.com/dbeaver/dbeaver/pull/41274#discussion_r3409347310", "https://github.com/dbeaver/dbeaver/pull/41274#discussion_r3409347665"]}
+    languages:
+      - java
+    message: >-
+      A generic exception is thrown where the layer or interface contract
+      requires a specific exception type (serialization/parse or
+      data-transfer exception), so callers handling that type miss the failure.
+    severity: WARNING
+    pattern-either:
+      - pattern: throw new IllegalArgumentException(...);
+      - pattern: throw new OperationCanceledException(...);

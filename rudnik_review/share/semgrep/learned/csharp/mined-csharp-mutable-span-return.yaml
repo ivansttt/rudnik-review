@@ -1,0 +1,18 @@
+rules:
+  - id: csharp-mutable-span-return
+    metadata: {"rule": "csharp-mutable-span-return", "evidence": ["https://github.com/dotnet/aspnetcore/pull/51815#discussion_r1379932195"]}
+    languages:
+      - csharp
+    message: Return ReadOnlySpan, not Span, when callers only read the data
+    severity: WARNING
+    pattern-either:
+      - pattern: Span<$T> $M(...) => ...;
+      - pattern: Memory<$T> $M(...) => ...;
+      - pattern: |
+          Span<$T> $M(...) {
+            ...
+          }
+      - pattern: |
+          Memory<$T> $M(...) {
+            ...
+          }

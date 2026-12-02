@@ -1,0 +1,8 @@
+rules:
+  - id: go-full-slice-expression
+    metadata: {"rule": "go-full-slice-expression", "evidence": ["https://github.com/etcd-io/etcd/pull/11888#discussion_r425353679"]}
+    languages: [go]
+    severity: INFO
+    message: Use a three-index slice expression to release excess capacity when truncating a retained slice.
+    patterns:
+      - pattern: $S = $S[:$N]

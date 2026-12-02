@@ -1,0 +1,8 @@
+rules:
+  - id: python-multiply-by-reciprocal-loses-precision
+    metadata: {"rule": "python-multiply-by-reciprocal-loses-precision", "evidence": ["https://github.com/pandas-dev/pandas/pull/63422#discussion_r2634165240"]}
+    pattern-regex: 1e-\d+
+    message: Reciprocal factor used for conversion; dividing by the factor preserves floating-point precision.
+    languages:
+      - python
+    severity: INFO

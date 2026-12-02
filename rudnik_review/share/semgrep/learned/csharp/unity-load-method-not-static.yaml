@@ -1,0 +1,25 @@
+rules:
+  - id: unity-load-method-not-static
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      A [$A] method must be static: Unity never calls this one.
+    patterns:
+      - pattern: |
+          [$A(...)]
+          $R $M(...) {...}
+      - metavariable-regex:
+          metavariable: $A
+          regex: ^(RuntimeInitializeOnLoadMethod|InitializeOnLoadMethod|DidReloadScripts|MenuItem)$
+      - pattern-not: |
+          [$A(...)]
+          static $R $M(...) {...}
+      - pattern-not: |
+          [$A(...)]
+          private static $R $M(...) {...}
+      - pattern-not: |
+          [$A(...)]
+          public static $R $M(...) {...}
+      - pattern-not: |
+          [$A(...)]
+          internal static $R $M(...) {...}

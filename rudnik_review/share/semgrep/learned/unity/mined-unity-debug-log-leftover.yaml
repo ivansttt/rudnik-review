@@ -1,0 +1,21 @@
+rules:
+  - id: unity-debug-log-leftover
+    metadata: {"rule": "unity-debug-log-leftover", "evidence": ["https://github.com/ppy/osu/pull/22711#discussion_r1113490726", "https://github.com/ppy/osu/pull/22711#discussion_r1113490811", "https://github.com/ppy/osu/pull/22797#discussion_r1126913656"]}
+    languages:
+      - csharp
+    message: Remove leftover debug logging from production code
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: Logger.Log(...)
+          - pattern: Console.WriteLine(...)
+          - pattern: Console.Write(...)
+          - pattern: Debug.Log(...)
+          - pattern: Debug.WriteLine(...)
+      - pattern-either:
+          - pattern-inside: |
+              $X.BindValueChanged(...)
+          - pattern-inside: |
+              foreach ($T $VAR in $COLL) {
+                ...
+              }

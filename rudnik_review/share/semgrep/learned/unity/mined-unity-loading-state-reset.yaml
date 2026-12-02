@@ -1,0 +1,14 @@
+rules:
+  - id: unity-loading-state-reset
+    metadata: {"rule": "unity-loading-state-reset", "evidence": ["https://github.com/ppy/osu/pull/34282#discussion_r2217027413"]}
+    languages: [csharp]
+    message: Do not reset visible state while still loading
+    severity: WARNING
+    patterns:
+      - pattern: $TEXT.Text = $VAL ?? $PLACEHOLDER;
+      - metavariable-regex:
+          metavariable: $PLACEHOLDER
+          regex: '^@?".*"$'
+      - pattern-not-inside: |
+          if ($COND)
+            ...

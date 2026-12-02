@@ -1,0 +1,9 @@
+rules:
+  - id: python-shared-state-restore-by-clear
+    metadata: {"rule": "python-shared-state-restore-by-clear", "evidence": ["https://github.com/langflow-ai/langflow/pull/13818#discussion_r3508453220"]}
+    languages:
+      - python
+    message: Shared mutable mapping restored by clear then repopulated
+    severity: WARNING
+    patterns:
+      - pattern: os.environ.clear()

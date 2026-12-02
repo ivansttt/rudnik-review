@@ -1,0 +1,10 @@
+rules:
+- id: python-super-attribute-without-call
+  languages:
+  - python
+  severity: ERROR
+  message: super.method refers to the builtin super type itself; super().method was meant, so the base method is never called properly.
+  metadata:
+    kind: bug
+    source: 'RULES-PY 27 Nov 2026: idea from public analyser catalogues, written and measured by rudnik'
+  pattern: super.$M

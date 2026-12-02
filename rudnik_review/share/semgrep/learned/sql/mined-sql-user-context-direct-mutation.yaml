@@ -1,0 +1,14 @@
+rules:
+  - id: sql-user-context-direct-mutation
+    metadata: {"rule": "sql-user-context-direct-mutation", "evidence": ["https://github.com/apache/superset/pull/27154#discussion_r1496199538", "https://github.com/apache/superset/pull/26625#discussion_r1452662499", "https://github.com/apache/superset/pull/26993#discussion_r1476524387"]}
+    languages: [python]
+    message: Flask g.user set or read directly instead of the override_user context manager
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              g.user = security_manager.find_user(username="admin")
+          - pattern: |
+              mock_g.user = security_manager.find_user("gamma")
+          - pattern: |
+              hasattr(g, "user")

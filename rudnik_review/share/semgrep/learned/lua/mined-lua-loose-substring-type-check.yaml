@@ -1,0 +1,8 @@
+rules:
+  - id: lua-loose-substring-type-check
+    metadata: {"rule": "lua-loose-substring-type-check", "evidence": ["https://github.com/koreader/koreader/pull/12902#discussion_r1886519777"]}
+    languages:
+      - lua
+    message: Document format/type detected via an over-broad short :find substring match (e.g. find("FB") also matches KFB). Use an exact prefix or full-value comparison such as :sub(1, 2) == "FB" or :sub(1, 11) == "FictionBook".
+    severity: WARNING
+    pattern: $OBJ:find("FB")

@@ -1,0 +1,8 @@
+rules:
+  - id: swift-leftover-print-statement
+    metadata: {"rule": "swift-leftover-print-statement", "evidence": ["https://github.com/kickstarter/ios-oss/pull/2521#discussion_r2195079320", "https://github.com/kickstarter/ios-oss/pull/2515#discussion_r2180962509", "https://github.com/kickstarter/ios-oss/pull/2515#discussion_r2180963421"]}
+    languages:
+      - swift
+    message: Raw print statement left in production code.
+    severity: INFO
+    pattern: print(...)

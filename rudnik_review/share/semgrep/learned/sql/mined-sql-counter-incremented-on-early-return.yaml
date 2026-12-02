@@ -1,0 +1,12 @@
+rules:
+  - id: sql-counter-incremented-on-early-return
+    metadata: {"rule": "sql-counter-incremented-on-early-return", "evidence": ["https://github.com/apache/superset/pull/44009#discussion_r4007602683"]}
+    languages:
+      - python
+    message: Counter incremented once per candidate even when the guarded operation early-returns without doing the work, so the metric over-counts.
+    severity: WARNING
+    pattern: |
+      for $OBJ in $COLLECTION:
+          if isinstance($OBJ, $CLASSES):
+              $CAPTURE($SESSION, $OBJ, $STATES)
+              $COUNTER += 1

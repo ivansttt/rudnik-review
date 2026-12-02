@@ -1,0 +1,33 @@
+rules:
+  - id: unity-tag-string-compare
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      Reading .tag allocates a new string each time; CompareTag("$S") compares without allocating.
+    patterns:
+      - pattern-inside: |
+          using UnityEngine;
+          ...
+      - pattern-either:
+          - pattern: gameObject.tag == "$S"
+          - pattern: gameObject.tag != "$S"
+          - pattern: $Y.gameObject.tag == "$S"
+          - pattern: $Y.gameObject.tag != "$S"
+          - pattern: $Y.gameObject.tag.Equals("$S")
+          - patterns:
+              - pattern-either:
+                  - pattern: ($T $X).tag == "$S"
+                  - pattern: ($T $X).tag != "$S"
+                  - pattern: ($T $X).tag.Equals("$S")
+              - metavariable-regex:
+                  metavariable: $T
+                  regex: ^(GameObject|Component|Transform|Collider|Collider2D|Rigidbody|Rigidbody2D|MonoBehaviour|Behaviour|Renderer|Camera)$
+          - patterns:
+              - pattern-either:
+                  - pattern: tag == "$S"
+                  - pattern: tag != "$S"
+              - pattern-inside: |
+                  class $C : $B { ... }
+              - metavariable-regex:
+                  metavariable: $B
+                  regex: ^(MonoBehaviour|NetworkBehaviour|StateMachineBehaviour)$

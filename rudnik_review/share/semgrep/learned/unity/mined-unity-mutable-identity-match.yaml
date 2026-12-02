@@ -1,0 +1,7 @@
+rules:
+  - id: unity-mutable-identity-match
+    metadata: {"rule": "unity-mutable-identity-match", "evidence": ["https://github.com/ppy/osu/pull/34539#discussion_r2258948772"]}
+    languages: [csharp]
+    message: Match entity identity by unique ID and only fall back to the display name when the ID is unset
+    severity: WARNING
+    pattern: $X.OnlineID == $Y || $X.Username == $Z

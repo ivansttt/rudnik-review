@@ -1,0 +1,7 @@
+rules:
+  - id: unity-mapper-key-nameof
+    metadata: {"rule": "unity-mapper-key-nameof", "evidence": ["https://github.com/dotnet/maui/pull/36507#discussion_r3571136455"]}
+    languages: [csharp]
+    message: Mapper key uses nameof(...Property) instead of the bindable PropertyName
+    severity: WARNING
+    pattern-regex: 'nameof\([^)]*Property\)'

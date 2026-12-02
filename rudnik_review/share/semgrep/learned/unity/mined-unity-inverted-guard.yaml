@@ -1,0 +1,10 @@
+rules:
+  - id: unity-inverted-guard
+    metadata: {"rule": "unity-inverted-guard", "evidence": ["https://github.com/ppy/osu/pull/34833#discussion_r2309327764"]}
+    message: Guard uses the negation of the intended condition before `continue`, inverting which items the branch processes.
+    severity: WARNING
+    languages:
+      - csharp
+    pattern: |
+      if (!$COND)
+          continue;

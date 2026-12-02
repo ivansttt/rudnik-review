@@ -1,0 +1,13 @@
+rules:
+  - id: unity-dictionary-order-unspecified
+    metadata: {"rule": "unity-dictionary-order-unspecified", "evidence": ["https://github.com/ppy/osu/pull/22711#discussion_r1185255743"]}
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      Do not rely on unspecified Dictionary enumeration order for equality or sequencing.
+      Sort explicitly with OrderBy before using Dictionary Keys or Values in an order-sensitive way.
+    patterns:
+      - pattern-either:
+          - pattern: $DICT.Values
+          - pattern: $DICT.Keys
+      - pattern-not-inside: $DICT.OrderBy(...)

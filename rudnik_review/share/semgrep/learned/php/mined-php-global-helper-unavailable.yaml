@@ -1,0 +1,11 @@
+rules:
+  - id: php-global-helper-unavailable
+    metadata: {"rule": "php-global-helper-unavailable", "evidence": ["https://github.com/laravel/framework/pull/34618#discussion_r498199155", "https://github.com/laravel/framework/pull/33241#discussion_r441445270", "https://github.com/laravel/framework/pull/29534#discussion_r313195405"]}
+    languages:
+      - php
+    message: Global helper called where it may not be defined; call the underlying class method directly (e.g. Carbon::now() or Container::getInstance()).
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: now(...)
+          - pattern: app(...)

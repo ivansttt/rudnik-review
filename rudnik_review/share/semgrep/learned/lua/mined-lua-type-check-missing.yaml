@@ -1,0 +1,8 @@
+rules:
+  - id: lua-type-check-missing
+    metadata: {"rule": "lua-type-check-missing", "evidence": ["https://github.com/koreader/koreader/pull/7767#discussion_r640828595"]}
+    languages: [lua]
+    message: Existence check used where a type check is required
+    severity: WARNING
+    patterns:
+      - pattern: enabled = $X ~= nil

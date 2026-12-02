@@ -1,0 +1,8 @@
+rules:
+  - id: swift-unsafe-bytes-instead-of-typed-api
+    metadata: {"rule": "swift-unsafe-bytes-instead-of-typed-api", "evidence": ["https://github.com/apple/swift-nio/pull/2309#discussion_r1018005871"]}
+    languages: [swift]
+    message: "Unsafe byte API used where a typed read/write API would suffice"
+    severity: INFO
+    patterns:
+      - pattern-regex: 'withUnsafeBytes\(of:'

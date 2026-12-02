@@ -1,0 +1,21 @@
+rules:
+  - id: sql-context-pushed-on-worker-thread
+    metadata: {"rule": "sql-context-pushed-on-worker-thread", "evidence": ["https://github.com/apache/superset/pull/45952#discussion_r4448363957"]}
+    languages:
+      - python
+    message: >-
+      App/request contexts are pushed directly on the worker thread inside a
+      streaming generator. If the streamed body is abandoned mid-stream, the
+      contexts are never popped and the thread's next request inherits them.
+      Step the generator in its own contextvars.Context (copy_context() +
+      context.run()) instead.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          with app_context, request_context:
+              yield from $GEN
+      - pattern-not-inside: |
+          def $F(...):
+              ...
+              copy_context()
+              ...

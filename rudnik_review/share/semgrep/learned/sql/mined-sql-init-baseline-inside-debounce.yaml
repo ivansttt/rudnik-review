@@ -1,0 +1,15 @@
+rules:
+  - id: sql-init-baseline-inside-debounce
+    metadata: {"rule": "sql-init-baseline-inside-debounce", "evidence": ["https://github.com/apache/superset/pull/42088#discussion_r3768729755"]}
+    languages:
+      - typescript
+      - javascript
+    severity: WARNING
+    message: Initial-state baseline captured inside the debounce drops the first change
+    patterns:
+      - pattern-inside: |
+          debounce(...)
+      - pattern: |
+          if (!$GUARD.current) {
+            ...
+          }

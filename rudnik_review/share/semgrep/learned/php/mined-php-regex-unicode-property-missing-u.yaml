@@ -1,0 +1,20 @@
+rules:
+  - id: php-regex-unicode-property-missing-u
+    metadata: {"rule": "php-regex-unicode-property-missing-u", "evidence": ["https://github.com/laravel/framework/pull/36960#discussion_r617441397", "https://github.com/laravel/framework/pull/36960#discussion_r617441525", "https://github.com/laravel/framework/pull/36960#discussion_r617441584"]}
+    languages:
+      - php
+    message: "A regular expression containing a Unicode property escape that omits the 'u' pattern modifier, preventing correct matching of multi-byte UTF-8 characters."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: preg_match($REGEX, ...)
+          - pattern: preg_match_all($REGEX, ...)
+          - pattern: preg_replace($REGEX, ...)
+          - pattern: preg_replace_callback($REGEX, ...)
+          - pattern: preg_replace_callback_array([$REGEX => $CB, ...], ...)
+          - pattern: preg_filter($REGEX, ...)
+          - pattern: preg_split($REGEX, ...)
+          - pattern: preg_grep($REGEX, ...)
+      - metavariable-regex:
+          metavariable: $REGEX
+          regex: '(?s)^[\x27\x22]([^\w\s\x27\x22\\]).*\\[pP].*\1[a-tv-zA-Z]*[\x27\x22]$'

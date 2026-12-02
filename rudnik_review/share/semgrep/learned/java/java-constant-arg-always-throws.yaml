@@ -1,0 +1,27 @@
+rules:
+  - id: java-constant-arg-always-throws
+    languages: [java]
+    severity: WARNING
+    message: >-
+      A literal argument here can never be parsed (malformed UUID or a non-decimal number), so this call throws every
+      time it runs. Fix the literal.
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: UUID.fromString("$S")
+              - pattern: java.util.UUID.fromString("$S")
+          - metavariable-regex:
+              metavariable: $S
+              # 27 Nov 2026: any group length and a sign parse on some JDK; printable ASCII only, as the parsers take any Unicode digit
+              regex: '^(?!(?:[+-]?[0-9a-fA-F]+-){4}[+-]?[0-9a-fA-F]+$)[\x20-\x5b\x5d-\x7e]*$'
+      - patterns:
+          - pattern-either:
+              - pattern: Integer.parseInt("$S")
+              - pattern: Integer.valueOf("$S")
+              - pattern: Long.parseLong("$S")
+              - pattern: Long.valueOf("$S")
+              - pattern: Short.parseShort("$S")
+              - pattern: Byte.parseByte("$S")
+          - metavariable-regex:
+              metavariable: $S
+              regex: '^(?![+-]?[0-9]+$)[\x20-\x5b\x5d-\x7e]*$'

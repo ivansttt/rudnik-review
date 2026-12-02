@@ -1,0 +1,28 @@
+rules:
+  - id: python-positional-list-merge
+    metadata: {"rule": "python-positional-list-merge", "evidence": ["https://github.com/crewAIInc/crewAI/pull/8142#discussion_r4266126470"]}
+    languages:
+      - python
+    severity: WARNING
+    message: Two same-length lists merged positionally instead of by stable identity
+    patterns:
+      - pattern: zip($A, $B, ...)
+      - pattern-either:
+          - pattern-inside: |
+              if ... and len($A) == len($B):
+                  ...
+          - pattern-inside: |
+              if ... and len($B) == len($A):
+                  ...
+          - pattern-inside: |
+              if len($A) == len($B) and ...:
+                  ...
+          - pattern-inside: |
+              if len($B) == len($A) and ...:
+                  ...
+          - pattern-inside: |
+              if len($A) == len($B):
+                  ...
+          - pattern-inside: |
+              if len($B) == len($A):
+                  ...

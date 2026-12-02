@@ -1,0 +1,19 @@
+rules:
+  - id: unity-empty-message
+    languages: [csharp]
+    severity: INFO
+    message: >-
+      An empty $M still costs Unity a native-to-managed call every frame; remove it.
+    patterns:
+      - pattern: void $M() { }
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(Update|LateUpdate|FixedUpdate|OnGUI)$
+      - pattern-inside: |
+          class $C : $B { ... }
+      - metavariable-regex:
+          metavariable: $B
+          regex: ^(MonoBehaviour|NetworkBehaviour|StateMachineBehaviour)$
+      - pattern-not: override void $M() { }
+      - pattern-not: protected override void $M() { }
+      - pattern-not: public override void $M() { }

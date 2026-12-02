@@ -1,0 +1,16 @@
+rules:
+  - id: csharp-for-step-wrong-direction
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      The counter moves away from the loop's bound ($I counts the wrong way), so the loop runs not at all or until it wraps; flip the
+      step or the comparison.
+    pattern-either:
+      - pattern: for ($T $I = $A; $I < $B; $I--) $S;
+      - pattern: for ($T $I = $A; $I <= $B; $I--) $S;
+      - pattern: for ($T $I = $A; $I > $B; $I++) $S;
+      - pattern: for ($T $I = $A; $I >= $B; $I++) $S;
+      - pattern: for (var $I = $A; $I < $B; $I--) $S;
+      - pattern: for (var $I = $A; $I <= $B; $I--) $S;
+      - pattern: for (var $I = $A; $I > $B; $I++) $S;
+      - pattern: for (var $I = $A; $I >= $B; $I++) $S;

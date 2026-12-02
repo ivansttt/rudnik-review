@@ -1,0 +1,12 @@
+rules:
+  - id: java-getclass-on-class
+    languages: [java]
+    severity: WARNING
+    message: >-
+      getClass() is called on a value that is already a Class, so it always yields java.lang.Class rather than the type
+      it represents. Use the Class value directly.
+    pattern-either:
+      - pattern: $T.class.getClass()
+      - pattern: $E.getClass().getClass()
+      - pattern: (Class $C).getClass()
+      - pattern: (Class<$P> $C).getClass()

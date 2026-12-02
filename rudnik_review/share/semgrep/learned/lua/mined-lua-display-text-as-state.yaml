@@ -1,0 +1,10 @@
+rules:
+  - id: lua-display-text-as-state
+    metadata: {"rule": "lua-display-text-as-state", "evidence": ["https://github.com/koreader/koreader/pull/14127#discussion_r2249148624"]}
+    languages: [lua]
+    message: State is decided by comparing a localized display string instead of a dedicated flag
+    severity: INFO
+    patterns:
+      - pattern-either:
+          - pattern: '$X.$FIELD == _($STR)'
+          - pattern: '$X.$FIELD ~= _($STR)'

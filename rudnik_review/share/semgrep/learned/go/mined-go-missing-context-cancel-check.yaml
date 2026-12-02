@@ -1,0 +1,16 @@
+rules:
+  - id: go-missing-context-cancel-check
+    metadata: {"rule": "go-missing-context-cancel-check", "evidence": ["https://github.com/grafana/loki/pull/25931#discussion_r4421887739"]}
+    languages:
+      - go
+    message: >-
+      A context-aware operation returned not-ok and is mapped straight to
+      phaseOutcomeError without checking ctx.Err(). Check ctx.Err() first so
+      cancellation is reported as interrupted rather than a real error.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          $_, $OK := c.tenantEntries(ctx, ...)
+          if !$OK {
+            return phaseOutcomeError
+          }

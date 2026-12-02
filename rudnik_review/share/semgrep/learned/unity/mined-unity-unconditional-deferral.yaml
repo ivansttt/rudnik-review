@@ -1,0 +1,23 @@
+rules:
+  - id: unity-unconditional-deferral
+    metadata: {"rule": "unity-unconditional-deferral", "evidence": ["https://github.com/dotnet/maui/pull/35358#discussion_r3211513812", "https://github.com/dotnet/maui/pull/35358#discussion_r3213738426"]}
+    languages: [csharp]
+    message: |
+      Do not defer a synchronous update path unconditionally. The initial
+      property mapping and synchronous callers read the native state
+      immediately, so wrapping UpdateIsRunning in an unconditional Post()
+      leaves them observing stale state.
+    severity: ERROR
+    patterns:
+      - pattern-inside: |
+          public static partial void MapIsRunning(...)
+          {
+            ...
+          }
+      - pattern: |
+          $VIEW.Post(() =>
+          {
+            ...
+            $VIEW.UpdateIsRunning($ARG);
+            ...
+          })

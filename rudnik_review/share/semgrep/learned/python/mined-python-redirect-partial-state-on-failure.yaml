@@ -1,0 +1,15 @@
+rules:
+  - id: python-redirect-partial-state-on-failure
+    metadata: {"rule": "python-redirect-partial-state-on-failure", "evidence": ["https://github.com/crewAIInc/crewAI/pull/8325#discussion_r4326308408"]}
+    languages:
+      - python
+    message: >-
+      Redirecting several file descriptors is not transactional. The originals
+      are duplicated and then reassigned one by one; if a later os.dup2 fails,
+      the descriptors already redirected are never restored, so a stream left
+      on the log can swallow the verdict.
+    severity: WARNING
+    pattern: |
+      $SAVED = [os.dup(1), os.dup(2)]
+      os.dup2($SRC, 1)
+      os.dup2($SRC, 2)

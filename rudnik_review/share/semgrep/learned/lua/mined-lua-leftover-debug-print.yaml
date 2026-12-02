@@ -1,0 +1,7 @@
+rules:
+  - id: lua-leftover-debug-print
+    metadata: {"rule": "lua-leftover-debug-print", "evidence": ["https://github.com/koreader/koreader/pull/7728#discussion_r637162957", "https://github.com/koreader/koreader/pull/7728#discussion_r637163103", "https://github.com/koreader/koreader/pull/7728#discussion_r637163178"]}
+    languages: [lua]
+    message: Debug print statement left in committed code
+    severity: INFO
+    pattern: print(...)

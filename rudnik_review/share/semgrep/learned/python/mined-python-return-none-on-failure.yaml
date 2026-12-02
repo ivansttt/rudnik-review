@@ -1,0 +1,16 @@
+rules:
+  - id: python-return-none-on-failure
+    metadata: {"rule": "python-return-none-on-failure", "evidence": ["https://github.com/crewAIInc/crewAI/pull/9227#discussion_r4503758081"]}
+    languages:
+      - python
+    severity: WARNING
+    message: |
+      A failure branch returns None, losing the failure exit status. When a failed
+      run is detected, propagate a nonzero exit status (e.g., raise SystemExit)
+      instead of returning None so the command does not exit 0.
+    patterns:
+      - pattern-inside: |
+          if $MARKER.get("execution_id"):
+              ...
+      - pattern: |
+          return None

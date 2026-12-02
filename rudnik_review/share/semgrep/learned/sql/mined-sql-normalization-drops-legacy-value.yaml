@@ -1,0 +1,11 @@
+rules:
+  - id: sql-normalization-drops-legacy-value
+    metadata: {"rule": "sql-normalization-drops-legacy-value", "evidence": ["https://github.com/apache/superset/pull/46055#discussion_r4525223016", "https://github.com/apache/superset/pull/45843#discussion_r4414440739"]}
+    languages: [python]
+    severity: ERROR
+    message: Unconditional identifier normalization or resolution drops the legacy stored form
+    pattern-either:
+      - pattern: |
+          current_catalog = '"' + catalog.replace('"', '""') + '"'
+      - pattern: |
+          return database.url_object.query.get("catalog") or database.connect_args.get("catalog")

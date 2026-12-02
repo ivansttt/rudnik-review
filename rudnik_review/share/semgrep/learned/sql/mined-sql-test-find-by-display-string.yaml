@@ -1,0 +1,18 @@
+rules:
+  - id: sql-test-find-by-display-string
+    metadata: {"rule": "sql-test-find-by-display-string", "evidence": ["https://github.com/apache/superset/pull/22474#discussion_r1064798841", "https://github.com/apache/superset/pull/22474#discussion_r1064828886", "https://github.com/apache/superset/pull/22474#discussion_r1064829144", "https://github.com/apache/superset/pull/22474#discussion_r1064801593", "https://github.com/apache/superset/pull/22474#discussion_r1064828071", "https://github.com/apache/superset/pull/22474#discussion_r1065882524", "https://github.com/apache/superset/pull/22474#discussion_r1065882880"]}
+    languages:
+      - javascript
+      - typescript
+    message: >-
+      Enzyme test locates a component by its display-name string instead of the imported
+      component reference or a stable test id; renaming the component or its displayName
+      silently breaks the test.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $WRAPPER.find($NAME)
+          - pattern: $COMPONENT.displayName = $NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: ^['"][A-Z][A-Za-z0-9_]*['"]$

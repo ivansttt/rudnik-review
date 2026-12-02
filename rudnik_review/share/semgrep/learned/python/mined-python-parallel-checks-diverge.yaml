@@ -1,0 +1,10 @@
+rules:
+  - id: python-parallel-checks-diverge
+    metadata: {"rule": "python-parallel-checks-diverge", "evidence": ["https://github.com/langflow-ai/langflow/pull/14527#discussion_r3775309381", "https://github.com/langflow-ai/langflow/pull/13708#discussion_r3430318834", "https://github.com/crewAIInc/crewAI/pull/8325#discussion_r4326308392"]}
+    languages: [python]
+    severity: ERROR
+    message: Same fact is checked with different logic in two places; the two predicates can disagree.
+    pattern-either:
+      - pattern: return current_hashes is not None and len(current_hashes) == 1 and component_type in self.type_to_code
+      - pattern: 'origins == "*" or (isinstance(origins, list) and "*" in origins)'
+      - pattern: run_log = None if _at_a_terminal() else _run_log_path()

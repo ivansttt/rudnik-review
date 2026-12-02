@@ -1,0 +1,17 @@
+rules:
+  - id: lua-accidental-identifier-rename
+    metadata: {"rule": "lua-accidental-identifier-rename", "evidence": ["https://github.com/koreader/koreader/pull/12670#discussion_r1811127361", "https://github.com/koreader/koreader/pull/12670#discussion_r1811128447"]}
+    message: >-
+      Find-and-replace artifact renamed a variable. The identifier '$X' is
+      spelled with extra or reordered text that does not match any declared
+      local or field, so the code reads or writes the wrong variable.
+    severity: ERROR
+    languages:
+      - lua
+    patterns:
+      - pattern-either:
+          - pattern: $X = $VAL
+          - pattern: $X.$FIELD
+      - metavariable-regex:
+          metavariable: $X
+          regex: (noticeable.*bookinfo|bookinfo.*noticeable)

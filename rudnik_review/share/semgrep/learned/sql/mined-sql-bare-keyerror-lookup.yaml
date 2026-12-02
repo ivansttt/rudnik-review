@@ -1,0 +1,16 @@
+rules:
+  - id: sql-bare-keyerror-lookup
+    metadata: {"rule": "sql-bare-keyerror-lookup", "evidence": ["https://github.com/apache/superset/pull/37361#discussion_r2719728689"]}
+    languages:
+      - python
+    message: >-
+      A config-derived value is used as a key to index a lookup table directly,
+      which raises a bare KeyError when the configured value is unsupported.
+      Use `.get()` and raise a descriptive error instead.
+    severity: WARNING
+    patterns:
+      - pattern: $TABLE[$KEY]
+      - pattern-inside: |
+          ...
+          $KEY = $CONFIG[$NAME]
+          ...

@@ -1,0 +1,18 @@
+rules:
+  - id: php-grouping-field-first-wins
+    metadata: {"rule": "php-grouping-field-first-wins", "evidence": ["https://github.com/matomo-org/matomo/pull/25555#discussion_r4358328291"]}
+    languages:
+      - php
+    message: >-
+      Field 'sourceTarget' is assigned only in the branch that first creates the grouped
+      bucket, so later links in the same group silently drop their sourceTarget value.
+    severity: ERROR
+    patterns:
+      - pattern: |
+          if (!isset($buckets[$target])) {
+            $buckets[$target] = [
+              ...,
+              'sourceTarget' => $link['sourceTarget'] ?? null,
+              ...,
+            ];
+          }

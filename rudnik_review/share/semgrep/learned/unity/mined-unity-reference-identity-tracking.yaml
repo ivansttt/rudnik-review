@@ -1,0 +1,15 @@
+rules:
+  - id: unity-reference-identity-tracking
+    metadata: {"rule": "unity-reference-identity-tracking", "evidence": ["https://github.com/dotnet/maui/pull/37265#discussion_r3754380068", "https://github.com/dotnet/maui/pull/36746#discussion_r3642148462", "https://github.com/dotnet/maui/pull/36290#discussion_r3514228840"]}
+    languages:
+      - csharp
+    message: "Collections used to track distinct object instances rely on default Equals/Contains instead of reference identity, so distinct value-equal instances collapse into one entry; use ReferenceEqualityComparer.Instance."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $FIELD ??= new List<$T>();
+          - pattern: |
+              readonly Dictionary<$K, $V> $FIELD = new();
+          - pattern: |
+              readonly HashSet<$T> $FIELD = new();

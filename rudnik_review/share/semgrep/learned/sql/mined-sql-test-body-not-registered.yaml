@@ -1,0 +1,14 @@
+rules:
+  - id: sql-test-body-not-registered
+    metadata: {"rule": "sql-test-body-not-registered", "evidence": ["https://github.com/apache/superset/pull/21576#discussion_r980087626"]}
+    languages:
+      - javascript
+      - typescript
+    message: Test body wrapped in a non-registering construct so it never runs
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          if (...) ;
+      - pattern-either:
+          - pattern: expect(...)
+          - pattern: assert(...)

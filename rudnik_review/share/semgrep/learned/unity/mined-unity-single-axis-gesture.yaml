@@ -1,0 +1,29 @@
+rules:
+  - id: unity-single-axis-gesture
+    metadata: {"rule": "unity-single-axis-gesture", "evidence": ["https://github.com/dotnet/maui/pull/37232#discussion_r3743994817"]}
+    languages:
+      - csharp
+    message: Classify scroll and drag gestures using all axes the widget can scroll
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  var $D = <... $E.GetX(...) ...>;
+                  ...
+              - pattern-not-inside: |
+                  var $DY = <... $E.GetY(...) ...>;
+                  ...
+              - pattern-either:
+                  - pattern: $DRAG |= $D > $SLOP;
+                  - pattern: $DRAG = $D > $SLOP;
+          - patterns:
+              - pattern-inside: |
+                  var $D = <... $E.GetY(...) ...>;
+                  ...
+              - pattern-not-inside: |
+                  var $DX = <... $E.GetX(...) ...>;
+                  ...
+              - pattern-either:
+                  - pattern: $DRAG |= $D > $SLOP;
+                  - pattern: $DRAG = $D > $SLOP;

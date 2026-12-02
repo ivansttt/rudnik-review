@@ -1,0 +1,21 @@
+rules:
+  - id: java-constructor-overridable-method
+    metadata: {"rule": "java-constructor-overridable-method", "evidence": ["https://github.com/netty/netty/pull/15919#discussion_r2696410111", "https://github.com/apache/kafka/pull/22975#discussion_r3726259561"]}
+    languages:
+      - java
+    message: Constructor calls overridable method that reads uninitialized fields
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          protected void destroy() {
+            ...
+          }
+      - patterns:
+          - pattern: |
+              public long startTimestamp() {
+                ...
+              }
+          - pattern-not: |
+              public final long startTimestamp() {
+                ...
+              }

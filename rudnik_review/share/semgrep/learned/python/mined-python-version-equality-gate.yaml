@@ -1,0 +1,17 @@
+rules:
+  - id: python-version-equality-gate
+    metadata: {"rule": "python-version-equality-gate", "evidence": ["https://github.com/pypa/pip/pull/13238#discussion_r1967064766"]}
+    languages:
+      - python
+    message: |
+      sys.version_info is gated by testing equality to a specific version tuple
+      (or membership in a set of tuples) instead of a '<' or '>=' range
+      comparison, so other versions on the same side of the cutoff slip through.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: $VERSION == ($MAJOR, $MINOR)
+          - pattern: $VERSION in {($MAJOR, $MINOR), ...}
+      - metavariable-regex:
+          metavariable: $VERSION
+          regex: sys\.version_info

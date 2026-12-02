@@ -1,0 +1,10 @@
+rules:
+  - id: lua-uncached-nil-call
+    metadata: {"rule": "lua-uncached-nil-call", "evidence": ["https://github.com/koreader/koreader/pull/14219#discussion_r2296693377"]}
+    languages: [lua]
+    message: A nil-able function is called in the guard and again to read a field, so the second call can return nil
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: 'if not $F() then return $R end return { $K = $F().$FIELD }'
+          - pattern: 'if $F() == nil then return $R end return { $K = $F().$FIELD }'

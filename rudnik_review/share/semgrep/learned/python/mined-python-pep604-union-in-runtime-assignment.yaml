@@ -1,0 +1,9 @@
+rules:
+  - id: python-pep604-union-in-runtime-assignment
+    metadata: {"rule": "python-pep604-union-in-runtime-assignment", "evidence": ["https://github.com/pydantic/pydantic/pull/10612#discussion_r1798340566"]}
+    languages:
+      - python
+    message: PEP 604 union used in a runtime-evaluated type alias; use typing.Union or a quoted string for Python 3.8/3.9 compatibility.
+    severity: ERROR
+    pattern: |
+      $NAME: TypeAlias = $LEFT | $RIGHT

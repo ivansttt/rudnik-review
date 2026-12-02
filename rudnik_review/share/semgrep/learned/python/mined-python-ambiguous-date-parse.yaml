@@ -1,0 +1,15 @@
+rules:
+  - id: python-ambiguous-date-parse
+    metadata: {"rule": "python-ambiguous-date-parse", "evidence": ["https://github.com/crewAIInc/crewAI/pull/9184#discussion_r4496790264"]}
+    languages:
+      - python
+    message: "Date parsed with an ambiguous format that ignores the known date order"
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: pd.to_datetime(...)
+          - pattern: pandas.to_datetime(...)
+      - pattern-not: pd.to_datetime(..., format=..., ...)
+      - pattern-not: pd.to_datetime(..., dayfirst=..., ...)
+      - pattern-not: pandas.to_datetime(..., format=..., ...)
+      - pattern-not: pandas.to_datetime(..., dayfirst=..., ...)

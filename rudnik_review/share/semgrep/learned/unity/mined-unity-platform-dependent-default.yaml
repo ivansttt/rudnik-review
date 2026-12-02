@@ -1,0 +1,7 @@
+rules:
+  - id: unity-platform-dependent-default
+    metadata: {"rule": "unity-platform-dependent-default", "evidence": ["https://github.com/ppy/osu/pull/25348#discussion_r1382582605"]}
+    languages: [csharp]
+    message: Platform-dependent configuration defaults should be derived from the running platform (e.g. RuntimeInfo.IsMobile), not hardcoded to a fixed value.
+    severity: WARNING
+    pattern: SetDefault(Static.TouchInputActive, false)

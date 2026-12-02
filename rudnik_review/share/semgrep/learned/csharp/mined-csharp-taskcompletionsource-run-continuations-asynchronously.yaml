@@ -1,0 +1,7 @@
+rules:
+  - id: csharp-taskcompletionsource-run-continuations-asynchronously
+    metadata: {"rule": "csharp-taskcompletionsource-run-continuations-asynchronously", "evidence": ["https://github.com/dotnet/aspnetcore/pull/46564#discussion_r1103295060"]}
+    pattern: new TaskCompletionSource<$T>()
+    message: Create TaskCompletionSource with TaskCreationOptions.RunContinuationsAsynchronously.
+    severity: INFO
+    languages: [csharp]

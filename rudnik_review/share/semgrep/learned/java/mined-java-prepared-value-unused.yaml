@@ -1,0 +1,20 @@
+rules:
+  - id: java-prepared-value-unused
+    metadata: {"rule": "java-prepared-value-unused", "evidence": ["https://github.com/questdb/questdb/pull/5713#discussion_r2151743594"]}
+    languages:
+      - java
+    severity: ERROR
+    message: >-
+      A value is assembled into a local sink via clear() and put()/append(),
+      but the call passes a different, unassembled source (a conversion of the
+      same value) instead of the sink, discarding the assembled value and using
+      the wrong value.
+    patterns:
+      - pattern: $OBJ.$METHOD($VALUE.$CONVERT(...))
+      - pattern-inside: |
+          $SINK.clear();
+          $SINK.$FILL($VALUE);
+          ...
+      - metavariable-regex:
+          metavariable: $FILL
+          regex: ^(put|append)$

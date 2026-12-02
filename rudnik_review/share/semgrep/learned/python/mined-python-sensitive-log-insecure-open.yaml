@@ -1,0 +1,10 @@
+rules:
+  - id: python-sensitive-log-insecure-open
+    metadata: {"rule": "python-sensitive-log-insecure-open", "evidence": ["https://github.com/crewAIInc/crewAI/pull/8325#discussion_r4326308403"]}
+    languages: [python]
+    severity: WARNING
+    message: Sensitive output file opened with plain open() instead of a restrictive no-follow os.open
+    patterns:
+      - pattern-either:
+          - pattern: $PATH.open("wb")
+          - pattern: open($PATH, "wb")

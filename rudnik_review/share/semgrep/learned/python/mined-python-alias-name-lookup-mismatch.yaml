@@ -1,0 +1,29 @@
+rules:
+  - id: python-alias-name-lookup-mismatch
+    metadata: {"rule": "python-alias-name-lookup-mismatch", "evidence": ["https://github.com/crewAIInc/crewAI/pull/8142#discussion_r4266126462"]}
+    languages:
+      - python
+    message: "Model fields looked up by attribute name instead of serialized alias: fields of a serialized model are looked up or compared by their Python attribute name while serialization uses aliases, so the lookups miss and fall back to a wrong default."
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              for $NAME in $T.model_fields:
+                  ...
+          - pattern-inside: |
+              for $NAME in $T.model_fields.keys():
+                  ...
+          - pattern-inside: |
+              for $NAME, ... in $T.model_fields.items():
+                  ...
+      - pattern-either:
+          - pattern: $D1.get($NAME) == $D2.get($NAME)
+          - pattern: $D1.get($NAME) != $D2.get($NAME)
+          - patterns:
+              - pattern: $D.get($NAME)
+              - pattern-not-inside: $A.get(...) == $B.get(...)
+              - pattern-not-inside: $A.get(...) != $B.get(...)
+          - patterns:
+              - pattern: $D.get($NAME, ...)
+              - pattern-not-inside: $A.get(...) == $B.get(...)
+              - pattern-not-inside: $A.get(...) != $B.get(...)

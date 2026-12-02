@@ -1,0 +1,15 @@
+rules:
+  - id: java-isinstance-with-class
+    languages: [java]
+    severity: WARNING
+    message: >-
+      Class.isInstance is given a Class object, so it asks whether that Class object itself is an instance of the type,
+      which is almost always false. Pass the object being checked, or use isAssignableFrom to compare two classes.
+    patterns:
+      - pattern-either:
+          - pattern: $C.isInstance($T.class)
+          - pattern: $C.isInstance($O.getClass())
+          - pattern: $C.isInstance((Class<$Q> $K))
+          - pattern: $C.isInstance((Class $K))
+      - pattern-not: Class.class.isInstance(...)
+      - pattern-not: java.lang.Class.class.isInstance(...)

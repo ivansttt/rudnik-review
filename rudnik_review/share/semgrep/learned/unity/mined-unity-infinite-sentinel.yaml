@@ -1,0 +1,14 @@
+rules:
+  - id: unity-infinite-sentinel
+    metadata: {"rule": "unity-infinite-sentinel", "evidence": ["https://github.com/ppy/osu/pull/20963#discussion_r1008091964"]}
+    languages: [csharp]
+    message: Non-finite sentinel returned instead of null
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: return double.PositiveInfinity;
+          - pattern: return double.NegativeInfinity;
+          - pattern: return double.NaN;
+          - pattern: return float.PositiveInfinity;
+          - pattern: return float.NegativeInfinity;
+          - pattern: return float.NaN;

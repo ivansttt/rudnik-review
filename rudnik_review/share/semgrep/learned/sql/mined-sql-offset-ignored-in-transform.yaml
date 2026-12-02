@@ -1,0 +1,12 @@
+rules:
+  - id: sql-offset-ignored-in-transform
+    metadata: {"rule": "sql-offset-ignored-in-transform", "evidence": ["https://github.com/apache/superset/pull/46022#discussion_r4481931623"]}
+    languages:
+      - python
+    severity: WARNING
+    message: >-
+      A rollup/cache transform compares the local row count against offset plus
+      limit without refusing when the query has an offset, so leading rows are
+      skipped by local order instead of provider order.
+    pattern: |
+      len($FRAME) > ($OBJ.offset or $ZERO) + $OBJ.limit

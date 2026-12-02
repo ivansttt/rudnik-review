@@ -1,0 +1,11 @@
+rules:
+  - id: unity-propertydrawer-base-ongui
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      base.OnGUI in a PropertyDrawer draws Unity's "No GUI Implemented" label over the field; draw the property instead
+      (EditorGUI.PropertyField).
+    patterns:
+      - pattern: base.OnGUI(...)
+      - pattern-inside: |
+          class $C : PropertyDrawer { ... }

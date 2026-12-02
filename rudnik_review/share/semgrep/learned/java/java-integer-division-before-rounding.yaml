@@ -1,0 +1,22 @@
+rules:
+  - id: java-integer-division-before-rounding
+    languages: [java]
+    severity: WARNING
+    message: >-
+      An integer value is rounded with Math.ceil/floor/round/rint; it is already whole, so the call does
+      nothing and usually hides an integer division that truncated earlier. Divide in floating point.
+    patterns:
+      - pattern-either:
+          - pattern: Math.$F((double) ((int $A) / (int $B)))
+          - pattern: Math.$F((float) ((int $A) / (int $B)))
+          - pattern: Math.$F((double) ((long $A) / (long $B)))
+          - pattern: Math.$F((int $A) / (int $B))
+          - pattern: Math.$F((long $A) / (long $B))
+          - pattern: Math.$F((double) (int $X))
+          - pattern: Math.$F((float) (int $X))
+          - pattern: Math.$F((double) (long $X))
+      - pattern-not: Math.$F(($C) $A / $B)
+      - pattern-not: Math.$F($A / ($C) $B)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(ceil|floor|round|rint)$

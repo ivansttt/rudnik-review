@@ -1,0 +1,14 @@
+rules:
+  - id: csharp-throw-without-inner-exception
+    metadata: {"rule": "csharp-throw-without-inner-exception", "evidence": ["https://github.com/dotnet/aspnetcore/pull/50442#discussion_r1323785883"]}
+    languages: [csharp]
+    message: Pass the caught exception as an inner exception when throwing a new exception in a catch block.
+    severity: INFO
+    patterns:
+      - pattern: throw new $EX(...);
+      - pattern-inside: |
+          try {
+            ...
+          } catch {
+            ...
+          }

@@ -1,0 +1,7 @@
+rules:
+  - id: kotlin-nullnode-as-text
+    metadata: {"rule": "kotlin-nullnode-as-text", "evidence": ["https://github.com/embabel/embabel-agent/pull/1737#discussion_r3471231447"]}
+    languages: [kotlin]
+    message: Jackson NullNode.asText() returns the string null instead of null; guard with isNull or takeUnless
+    severity: WARNING
+    pattern-regex: '\]\?\.asText\(\)'

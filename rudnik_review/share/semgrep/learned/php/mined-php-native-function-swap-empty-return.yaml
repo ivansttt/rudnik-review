@@ -1,0 +1,25 @@
+rules:
+  - id: php-native-function-swap-empty-return
+    metadata: {"rule": "php-native-function-swap-empty-return", "evidence": ["https://github.com/laravel/framework/pull/56706#discussion_r2292618757"]}
+    languages:
+      - php
+    message: "Function swap changes the empty-input return value"
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: return array_first($ARRAY);
+          - pattern: return array_last($ARRAY);
+      - pattern-not-inside: |
+          if (empty($ARRAY)) { ... }
+          ...
+      - pattern-not-inside: |
+          if (!empty($ARRAY)) { ... }
+      - pattern-not-inside: |
+          if (count($ARRAY) == $X) { ... }
+          ...
+      - pattern-not-inside: |
+          if (count($ARRAY) === $X) { ... }
+          ...
+      - pattern-not-inside: |
+          if (count($ARRAY) > $X) { ... }
+          ...

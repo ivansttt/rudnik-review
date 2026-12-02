@@ -1,0 +1,11 @@
+rules:
+  - id: lua-partial-table-reset
+    metadata: {"rule": "lua-partial-table-reset", "evidence": ["https://github.com/koreader/koreader/pull/15781#discussion_r3699021481", "https://github.com/koreader/koreader/pull/15781#discussion_r3700043429", "https://github.com/koreader/koreader/pull/15781#discussion_r3723819427"]}
+    languages: [lua]
+    message: Clearing a table by nilling known keys instead of resetting it
+    severity: WARNING
+    pattern: |
+      $OBJ.$TABLE.$A = nil
+      $OBJ.$TABLE.$B = nil
+      $OBJ.$TABLE.$C = nil
+      $OBJ.$TABLE.$D = nil

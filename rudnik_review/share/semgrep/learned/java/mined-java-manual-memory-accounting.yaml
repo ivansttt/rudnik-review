@@ -1,0 +1,22 @@
+rules:
+  - id: java-manual-memory-accounting
+    metadata: {"rule": "java-manual-memory-accounting", "evidence": ["https://github.com/apache/lucene/pull/14765#discussion_r2137804370"]}
+    languages:
+      - java
+    message: >-
+      Hand-summed memory accounting detected. Use a size-of/shallow-size utility
+      (e.g. RamUsageEstimator.shallowSizeOfInstance) instead of summing constants
+      such as Integer.BYTES, NUM_BYTES_OBJECT_REF, NUM_BYTES_OBJECT_HEADER, or
+      NUM_BYTES_ARRAY_HEADER, which silently misses object reference or header overhead.
+    severity: WARNING
+    pattern-either:
+      - pattern: $A + RamUsageEstimator.NUM_BYTES_OBJECT_REF
+      - pattern: RamUsageEstimator.NUM_BYTES_OBJECT_REF + $B
+      - pattern: $A + RamUsageEstimator.NUM_BYTES_OBJECT_HEADER
+      - pattern: RamUsageEstimator.NUM_BYTES_OBJECT_HEADER + $B
+      - pattern: $A + RamUsageEstimator.NUM_BYTES_ARRAY_HEADER
+      - pattern: RamUsageEstimator.NUM_BYTES_ARRAY_HEADER + $B
+      - pattern: $A * Integer.BYTES
+      - pattern: Integer.BYTES * $B
+      - pattern: $A + Integer.BYTES
+      - pattern: Integer.BYTES + $B

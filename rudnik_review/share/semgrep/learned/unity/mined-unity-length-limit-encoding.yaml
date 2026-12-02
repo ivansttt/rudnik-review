@@ -1,0 +1,8 @@
+rules:
+  - id: unity-length-limit-encoding
+    metadata: {"rule": "unity-length-limit-encoding", "evidence": ["https://github.com/ppy/osu/pull/37329#discussion_r3098050662", "https://github.com/ppy/osu/pull/37329#discussion_r3098106246"]}
+    languages:
+      - csharp
+    message: Size a length limit against the consumer's byte or encoded length, not raw characters
+    severity: WARNING
+    pattern: LengthLimit = 128

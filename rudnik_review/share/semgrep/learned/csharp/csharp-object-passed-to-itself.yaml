@@ -1,0 +1,14 @@
+rules:
+  - id: csharp-object-passed-to-itself
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      $X.$M($X) uses the object on itself: the answer is fixed (or the collection reads itself while it changes); another argument was meant.
+    patterns:
+      - pattern: $X.$M($X)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(Equals|CompareTo|AddRange|UnionWith|IntersectWith|ExceptWith|SymmetricExceptWith|SetEquals|SequenceEqual|Except|Intersect|IsSubsetOf|IsSupersetOf|Overlaps|CopyTo|ReferenceEquals)$
+      - metavariable-regex:
+          metavariable: $X
+          regex: ^(?!this$|base$)

@@ -1,0 +1,10 @@
+rules:
+  - id: unity-torn-snapshot
+    metadata: {"rule": "unity-torn-snapshot", "evidence": ["https://github.com/dotnet/maui/pull/37836#discussion_r3863779283"]}
+    languages: [csharp]
+    message: Read related lazily-computed state from a single snapshot.
+    severity: WARNING
+    patterns:
+      - pattern: |
+          var $KEYS = UpdatePropertiesKeys;
+          var $MAPPERS = UpdatePropertiesMappers;

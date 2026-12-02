@@ -1,0 +1,10 @@
+rules:
+  - id: lua-crlf-class-replacement
+    metadata: {"rule": "lua-crlf-class-replacement", "evidence": ["https://github.com/koreader/koreader/pull/14325#discussion_r2347373011"]}
+    languages: [lua]
+    message: Character class matches CR and LF separately, duplicating the replacement for CRLF line endings
+    severity: INFO
+    patterns:
+      - pattern-either:
+          - pattern: '$X:gsub("[\n\r]", ...)'
+          - pattern: '$X:gsub("[\r\n]", ...)'

@@ -1,0 +1,14 @@
+rules:
+  - id: java-poll-assertion-aborts-wait
+    metadata: {"rule": "java-poll-assertion-aborts-wait", "evidence": ["https://github.com/apache/kafka/pull/21280#discussion_r2714139432"]}
+    languages:
+      - java
+    message: Inside a wait-until-true predicate, don't throw an assertion on a transient not-yet-final state; return false so the wait keeps polling.
+    severity: ERROR
+    patterns:
+      - pattern-inside: |
+          $W.waitForCondition(() -> {
+            ...
+          }, ...);
+      - pattern: |
+          throw new AssertionError(...);

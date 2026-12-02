@@ -1,0 +1,12 @@
+rules:
+  - id: csharp-async-lambda-to-void-delegate
+    languages: [regex]
+    severity: WARNING
+    message: >-
+      An async lambda passed here becomes `async void`: the call does not wait for it, and an exception it throws crashes the process.
+      Use a loop with await, or Task.WhenAll / Parallel.ForEachAsync.
+    paths:
+      include: ["*.cs"]
+    pattern-either:
+      - pattern-regex: '(?m)^(?![ \t]*(?://|/?\*|\*))[^"\n]*?\.ForEach\(\s*async\s*(\([^()]*\)|\w+)\s*=>'
+      - pattern-regex: '(?m)^(?![ \t]*(?://|/?\*|\*))[^"\n]*?\bParallel\.(ForEach|For|Invoke)\((?:[^;"]*?,)?\s*async\s*(\([^()]*\)|\w+)\s*=>'

@@ -1,0 +1,7 @@
+rules:
+  - id: php-docblock-invalid-nullable-syntax
+    metadata: {"rule": "php-docblock-invalid-nullable-syntax", "evidence": ["https://github.com/laravel/framework/pull/53122#discussion_r1798214316"]}
+    message: Docblock uses the invalid short nullable syntax ?Type; use Type|null
+    severity: INFO
+    languages: [php]
+    pattern-regex: '@(?:param|return|var)[ \t]+\?[A-Za-z_]'

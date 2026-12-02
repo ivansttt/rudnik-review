@@ -1,0 +1,20 @@
+rules:
+  - id: python-overbroad-missing-value-check
+    metadata: {"rule": "python-overbroad-missing-value-check", "evidence": ["https://github.com/pandas-dev/pandas/pull/62399#discussion_r2434274104"]}
+    languages:
+      - python
+    message: "Validation guard uses the broad missing-value predicate isna(), which also accepts unintended values such as pd.NaT or Decimal('NaN'); check the specific allowed sentinels instead."
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          if $PREFIX or isna($VALUE):
+              ...
+      - pattern: |
+          if isna($VALUE) or $SUFFIX:
+              ...
+      - pattern: |
+          if $PREFIX or pd.isna($VALUE):
+              ...
+      - pattern: |
+          if pd.isna($VALUE) or $SUFFIX:
+              ...

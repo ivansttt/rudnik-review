@@ -1,0 +1,10 @@
+rules:
+  - id: lua-self-reference-initializer
+    metadata: {"rule": "lua-self-reference-initializer", "evidence": ["https://github.com/koreader/koreader/pull/14327#discussion_r2347416436"]}
+    languages: [lua]
+    message: Local initializer references the variable being declared, so the fallback is always nil
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: 'local $X = $E or $X'
+          - pattern: 'local $X = $X'

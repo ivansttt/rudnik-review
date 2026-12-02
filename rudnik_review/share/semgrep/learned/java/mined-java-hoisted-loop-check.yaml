@@ -1,14 +1,21 @@
 rules:
   - id: java-hoisted-loop-check
-    metadata: {"rule": "java-hoisted-loop-check", "evidence": ["https://github.com/apache/lucene/pull/14709#discussion_r2107247589"]}
+    metadata: {"rule": "java-hoisted-loop-check", "evidence": ["https://github.com/apache/lucene/pull/14709#discussion_r2107247589", "https://github.com/apache/flink/pull/21292#discussion_r1050549461"]}
     languages:
       - java
-    message: "A per-iteration guard is executed once before the loop instead of being re-evaluated at the start of each iteration"
+    message: "A check or guard that must be re-evaluated before each iteration's processing is executed once before the loop"
     severity: WARNING
-    pattern: |
-      if ($X != null) {
-        $X.$M();
-      }
-      for (...) {
-        ...
-      }
+    pattern-either:
+      - pattern: |
+          if ($X != null) {
+            $X.$M();
+          }
+          for (...) {
+            ...
+          }
+      - pattern: |
+          $TYPE $VAR = $CALL(...).get();
+          ...
+          while ($COND) {
+            ...
+          }

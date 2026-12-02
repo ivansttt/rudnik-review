@@ -1,0 +1,11 @@
+rules:
+- id: csharp-dictionary-key-written-twice
+  languages:
+  - regex
+  severity: WARNING
+  message: The same key is assigned twice in a row, so the first value is lost; another key was meant.
+  paths:
+    include:
+    - '*.cs'
+  patterns:
+  - pattern-regex: (?m)^[ \t]*([\w.]+)\[("[^"\n]*"|\d+|[A-Z]\w*\.\w+)\][ \t]*=[^;\n]*;[ \t]*\r?\n[ \t]*\1\[\2\][ \t]*=(?![^;\n]*\1\[\2\])

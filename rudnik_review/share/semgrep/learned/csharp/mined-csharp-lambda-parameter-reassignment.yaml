@@ -1,0 +1,10 @@
+rules:
+  - id: csharp-lambda-parameter-reassignment
+    metadata: {"rule": "csharp-lambda-parameter-reassignment", "evidence": ["https://github.com/dotnet/aspnetcore/pull/51506#discussion_r1366083547"]}
+    languages: [csharp]
+    message: Reassigning a lambda parameter does not affect the caller
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: ($P) => $P = $EXPR
+          - pattern: $P => $P = $EXPR

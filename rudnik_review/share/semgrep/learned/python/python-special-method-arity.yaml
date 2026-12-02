@@ -1,0 +1,49 @@
+rules:
+- id: python-special-method-arity
+  languages:
+  - python
+  severity: ERROR
+  message: Python calls this special method with a fixed number of arguments; this signature takes a different number, so the call fails.
+  metadata:
+    kind: bug
+    source: 'RULES-PY 27 Nov 2026: idea from public analyser catalogues, written and measured by rudnik'
+  pattern-either:
+  - patterns:
+    - pattern: |
+        def __exit__($S):
+          ...
+  - patterns:
+    - pattern: |
+        def __exit__($S, $A):
+          ...
+  - patterns:
+    - pattern: |
+        def __exit__($S, $A, $B):
+          ...
+  - patterns:
+    - pattern: |
+        def $M($S, $A, ...):
+          ...
+    - metavariable-regex:
+        metavariable: $M
+        regex: ^__(bool|len|hash|str|repr|iter|next|enter|aenter|aiter|anext|index|int|float|neg|pos|abs|invert)__$
+    - pattern-not: |
+        def $M($S, *$A, ...):
+          ...
+    - pattern-not: |
+        def $M($S, $A=$D, ...):
+          ...
+    - pattern-not: |
+        def $M($S, *, ...):
+          ...
+  - patterns:
+    - pattern: |
+        def $M($S):
+          ...
+    - metavariable-regex:
+        metavariable: $M
+        regex: ^__(eq|ne|lt|le|gt|ge|add|sub|mul|truediv|contains|getitem|delitem)__$
+  - patterns:
+    - pattern: |
+        def __class_getitem__($C):
+          ...

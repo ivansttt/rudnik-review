@@ -1,0 +1,21 @@
+rules:
+  - id: sql-failure-routed-to-success
+    metadata: {"rule": "sql-failure-routed-to-success", "evidence": ["https://github.com/apache/superset/pull/45277#discussion_r4271718292"]}
+    languages:
+      - ts
+    message: >-
+      A catch branch maps every non-specific failure onto the success
+      confirmation state, so a request that never produced a result tells
+      the user it succeeded.
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          catch ($E) {
+            ...
+          }
+      - pattern: |
+          if ($COND) {
+            ...
+          } else {
+            setSubmitted(true);
+          }

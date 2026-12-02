@@ -1,0 +1,9 @@
+rules:
+  - id: unity-non-finite-float-guard
+    metadata: {"rule": "unity-non-finite-float-guard", "evidence": ["https://github.com/dotnet/maui/pull/37057#discussion_r3722582201", "https://github.com/dotnet/maui/pull/37057#discussion_r3724631076"]}
+    languages:
+      - csharp
+    message: Floating-point size check misses NaN and infinity before conversion.
+    severity: WARNING
+    patterns:
+      - pattern: if ($S.Width <= 0 || $S.Height <= 0) $BODY

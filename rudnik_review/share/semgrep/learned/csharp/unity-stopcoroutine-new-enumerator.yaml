@@ -1,0 +1,12 @@
+rules:
+  - id: unity-stopcoroutine-new-enumerator
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      StopCoroutine($F(...)) stops a new enumerator that never ran, not the running coroutine; keep the Coroutine StartCoroutine
+      returns and stop that.
+    patterns:
+      - pattern: StopCoroutine($F(...))
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(?!StartCoroutine$)[A-Za-z_]\w*$

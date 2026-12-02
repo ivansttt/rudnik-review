@@ -1,0 +1,20 @@
+rules:
+  - id: sql-merge-keyed-on-non-unique-label
+    metadata: {"rule": "sql-merge-keyed-on-non-unique-label", "evidence": ["https://github.com/apache/superset/pull/43938#discussion_r4145788334", "https://github.com/apache/superset/pull/41714#discussion_r3685942153"]}
+    languages:
+      - ts
+    message: 'Adjacent items are grouped or keyed by a non-unique display label (e.g. labels or vizType) instead of a stable unique id (e.g. ids or slice_id).'
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          const $NEXT = $MAP.get($KEY)?.labels ?? [];
+          ...
+          const $SHARES = $LABELS
+            .slice(0, $LEVEL + 1)
+            .every(($ITEM, $INDEX) => $NEXT[$INDEX] === $ITEM);
+      - pattern: |
+          {
+            ...,
+            [vizType]: layerFeatures,
+            ...
+          }

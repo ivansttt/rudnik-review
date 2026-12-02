@@ -1,0 +1,15 @@
+rules:
+  - id: java-division-drops-remainder
+    metadata: {"rule": "java-division-drops-remainder", "evidence": ["https://github.com/apache/kafka/pull/20746#discussion_r2454524143"]}
+    languages:
+      - java
+    severity: WARNING
+    message: "Integer division distributes a total and drops the remainder"
+    patterns:
+      - pattern: $COLL.forEach($ITEM -> $MAP.put($KEY, $TOTAL / $DIV));
+      - pattern-not-inside: |
+          $COLL.forEach($ITEM -> $MAP.put($KEY, $TOTAL / $DIV));
+          ...
+          if ($TOTAL % $DIV != 0) {
+              ...
+          }

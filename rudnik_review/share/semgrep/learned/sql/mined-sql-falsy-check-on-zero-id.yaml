@@ -1,0 +1,13 @@
+rules:
+  - id: sql-falsy-check-on-zero-id
+    metadata: {"rule": "sql-falsy-check-on-zero-id", "evidence": ["https://github.com/apache/superset/pull/39461#discussion_r3477765364", "https://github.com/apache/superset/pull/30730#discussion_r1820960433"]}
+    languages:
+      - typescript
+    message: >-
+      Falsy fallback on a numeric id treats the valid value 0 as missing and
+      replaces it with a generated value. Use an explicit null check instead.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: "$OBJECT.id || $FALLBACK"
+          - pattern: "Number($VALUE) || $FALLBACK"

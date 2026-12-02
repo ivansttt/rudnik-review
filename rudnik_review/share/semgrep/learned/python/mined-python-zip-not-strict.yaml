@@ -1,0 +1,9 @@
+rules:
+  - id: python-zip-not-strict
+    metadata: {"rule": "python-zip-not-strict", "evidence": ["https://github.com/pandas-dev/pandas/pull/62852#discussion_r2467005325"]}
+    languages:
+      - python
+    message: zip with strict=False silently truncates sequences of mismatched length
+    severity: INFO
+    patterns:
+      - pattern: "zip($...ARGS, strict=False)"

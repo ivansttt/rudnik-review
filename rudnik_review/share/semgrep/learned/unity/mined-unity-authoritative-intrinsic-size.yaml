@@ -1,0 +1,12 @@
+rules:
+  - id: unity-authoritative-intrinsic-size
+    metadata: {"rule": "unity-authoritative-intrinsic-size", "evidence": ["https://github.com/dotnet/maui/pull/35347#discussion_r3211645883"]}
+    languages:
+      - csharp
+    message: "A size clamp or layout decision reads a derived value (such as Frame.Height after SizeToFit) that the platform may have already adjusted, instead of the authoritative intrinsic property the platform uses."
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          $VIEW.SizeToFit();
+          ...
+      - pattern: $VIEW.Frame.Height

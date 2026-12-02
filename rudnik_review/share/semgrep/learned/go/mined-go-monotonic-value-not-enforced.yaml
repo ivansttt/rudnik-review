@@ -1,0 +1,33 @@
+rules:
+  - id: go-monotonic-value-not-enforced
+    metadata: {"rule": "go-monotonic-value-not-enforced", "evidence": ["https://github.com/grafana/loki/pull/26167#discussion_r4454301372"]}
+    languages:
+      - go
+    message: Reject decreases to a value that must only move forward
+    severity: WARNING
+    patterns:
+      - pattern: |
+          func ($B *$BUILDER) $SET(..., $WATERMARK $TYPE) $RET {
+            ...
+            $MAP[...] = $WATERMARK
+            ...
+          }
+      - metavariable-regex:
+          metavariable: $WATERMARK
+          regex: (?i).*(watermark|offset|version|generation).*
+      - pattern-not: |
+          func ($B *$BUILDER) $SET(...) $RET {
+            ...
+            if <... $WATERMARK < $CUR ...> {
+              ...
+            }
+            ...
+          }
+      - pattern-not: |
+          func ($B *$BUILDER) $SET(...) $RET {
+            ...
+            if <... $CUR > $WATERMARK ...> {
+              ...
+            }
+            ...
+          }

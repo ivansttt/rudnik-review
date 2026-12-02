@@ -1,0 +1,7 @@
+rules:
+  - id: rust-unsafe-static-lifetime-transmute
+    metadata: {"rule": "rust-unsafe-static-lifetime-transmute", "evidence": ["https://github.com/rust-lang/rust/pull/155760#discussion_r3141631080", "https://github.com/rust-lang/rust/pull/155760#discussion_r3141640576"]}
+    languages: [rust]
+    message: Unsafe transmute extends a reference lifetime to 'static without a SAFETY comment
+    severity: WARNING
+    pattern: unsafe { std::mem::transmute($X) }

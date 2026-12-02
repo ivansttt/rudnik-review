@@ -1,0 +1,15 @@
+rules:
+  - id: swift-view-reserve-capacity-ignores-range
+    metadata: {"rule": "swift-view-reserve-capacity-ignores-range", "evidence": ["https://github.com/apple/swift-nio/pull/2309#discussion_r1015919534"]}
+    languages:
+      - swift
+    message: >-
+      A view/slice `reserveCapacity` forwards a view-relative size directly to the
+      backing storage's `reserveCapacity` as an absolute capacity. Add the view's
+      existing size or the buffer's current capacity before reserving.
+    severity: WARNING
+    patterns:
+      - pattern: $RECEIVER.reserveCapacity($SIZE)
+      - metavariable-regex:
+          metavariable: $SIZE
+          regex: '^[A-Za-z_][A-Za-z0-9_]*$'

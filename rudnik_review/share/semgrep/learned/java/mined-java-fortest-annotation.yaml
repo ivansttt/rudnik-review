@@ -1,0 +1,23 @@
+rules:
+  - id: java-fortest-annotation
+    metadata: {"rule": "java-fortest-annotation", "evidence": ["https://github.com/dbeaver/dbeaver/pull/41976#discussion_r3985555093", "https://github.com/dbeaver/dbeaver/pull/41713#discussion_r3760438647"]}
+    languages:
+      - java
+    message: "@ForTest should not be used on production methods called within the class"
+    severity: WARNING
+    patterns:
+      - pattern-inside: |
+          class $CLASS {
+            ...
+            $CALLERTYPE $CALLER(...) {
+              ...
+              $M(...);
+              ...
+            }
+            ...
+          }
+      - pattern: |
+          @ForTest
+          $RET $M(...) {
+            ...
+          }

@@ -1,0 +1,9 @@
+rules:
+  - id: sql-insecure-default
+    metadata: {"rule": "sql-insecure-default", "evidence": ["https://github.com/apache/superset/pull/36127#discussion_r2557304813"]}
+    languages:
+      - python
+    message: Security enforcement flag ALERT_REPORTS_WEBHOOK_HTTPS_ONLY defaults to False, leaving insecure HTTP webhooks as the default behavior
+    severity: WARNING
+    pattern: |
+      ALERT_REPORTS_WEBHOOK_HTTPS_ONLY = False

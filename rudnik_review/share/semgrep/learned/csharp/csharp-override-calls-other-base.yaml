@@ -1,0 +1,19 @@
+rules:
+  - id: csharp-override-calls-other-base
+    languages: [csharp]
+    severity: WARNING
+    message: >-
+      The override $M calls base.$N, a different member with a similar name: the base $M never runs and $N runs twice or at the
+      wrong time; call base.$M.
+    patterns:
+      - pattern-inside: |
+          override $R $M(...) { ... }
+      - pattern: base.$N(...)
+      - metavariable-comparison:
+          comparison: str($M) != str($N)
+      - metavariable-regex:
+          metavariable: $N
+          regex: ^On[A-Z]
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^On[A-Z]

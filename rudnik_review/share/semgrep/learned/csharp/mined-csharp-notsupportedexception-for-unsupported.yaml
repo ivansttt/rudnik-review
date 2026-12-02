@@ -1,0 +1,8 @@
+rules:
+  - id: csharp-notsupportedexception-for-unsupported
+    metadata: {"rule": "csharp-notsupportedexception-for-unsupported", "evidence": ["https://github.com/microsoft/semantic-kernel/pull/12419#discussion_r2136257596"]}
+    languages:
+      - csharp
+    message: Throw NotSupportedException instead of NotImplementedException for unsupported operations or types.
+    severity: INFO
+    pattern: throw new NotImplementedException(...);

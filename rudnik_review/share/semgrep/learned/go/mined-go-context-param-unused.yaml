@@ -1,0 +1,10 @@
+rules:
+  - id: go-context-param-unused
+    metadata: {"rule": "go-context-param-unused", "evidence": ["https://github.com/kubernetes/kubernetes/pull/134208#discussion_r2371254283", "https://github.com/kubernetes/kubernetes/pull/134208#discussion_r2371259077"]}
+    languages:
+      - go
+    message: Do not add a context parameter the function never uses
+    severity: WARNING
+    pattern-either:
+      - pattern: $B.CalculateBackoffWithContext(context.Background(), ...)
+      - pattern: $B.SleepWithContext(context.Background(), ...)

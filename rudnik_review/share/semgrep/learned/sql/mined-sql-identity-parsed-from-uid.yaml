@@ -1,0 +1,13 @@
+rules:
+  - id: sql-identity-parsed-from-uid
+    metadata: {"rule": "sql-identity-parsed-from-uid", "evidence": ["https://github.com/apache/superset/pull/44452#discussion_r4211905512", "https://github.com/apache/superset/pull/44452#discussion_r4253568955"]}
+    languages:
+      - typescript
+    message: >-
+      Datasource type or id is parsed from the form_data.datasource uid string
+      by splitting or regex-matching it instead of using datasource metadata.
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          const $TYPE = form_data.datasource?.split('__')[1] ?? $FALLBACK
+      - pattern: form_data.datasource?.match(/^(\d+)__(.+)$/)

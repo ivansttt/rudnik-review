@@ -1,0 +1,24 @@
+rules:
+  - id: php-falsy-check-ignores-zero-or-empty
+    metadata: {"rule": "php-falsy-check-ignores-zero-or-empty", "evidence": ["https://github.com/laravel/framework/pull/35487#discussion_r536010726", "https://github.com/laravel/framework/pull/32393#discussion_r409049694"]}
+    languages:
+      - php
+    message: >-
+      Falsy or null-only guard ignores 0 or empty string as a distinct value.
+    severity: WARNING
+    pattern-either:
+      - patterns:
+          - pattern: is_null($CLASS = $this->{$TYPE})
+          - pattern-not-inside: $A || $B
+      - patterns:
+          - pattern-inside: |
+              function substrCount(...) {
+                ...
+              }
+          - pattern: |
+              if ($LENGTH) {
+                ...
+              }
+          - metavariable-regex:
+              metavariable: $LENGTH
+              regex: '^\$[a-zA-Z0-9_]+$'

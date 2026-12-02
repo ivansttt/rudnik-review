@@ -1,0 +1,32 @@
+rules:
+  - id: java-wrong-receiver
+    metadata: {"rule": "java-wrong-receiver", "evidence": ["https://github.com/questdb/questdb/pull/6093#discussion_r2600829192", "https://github.com/questdb/questdb/pull/6093#discussion_r2600829792", "https://github.com/questdb/questdb/pull/6093#discussion_r2600830220"]}
+    languages:
+      - java
+    message: Getter called on a sibling object instead of the intended parameter
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if ($A.$GETTER() != null) {
+                ...
+                $B.$GETTER();
+                ...
+              }
+          - pattern: |
+              if (null != $A.$GETTER()) {
+                ...
+                $B.$GETTER();
+                ...
+              }
+      - metavariable-comparison:
+          comparison: str($A) != str($B)
+      - metavariable-regex:
+          metavariable: $A
+          regex: ^[a-zA-Z_$][a-zA-Z0-9_$]*$
+      - metavariable-regex:
+          metavariable: $B
+          regex: ^[a-zA-Z_$][a-zA-Z0-9_$]*$
+      - metavariable-regex:
+          metavariable: $GETTER
+          regex: ^get[A-Z].*

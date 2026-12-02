@@ -1,0 +1,20 @@
+rules:
+  - id: unity-notification-generation-gate
+    metadata: {"rule": "unity-notification-generation-gate", "evidence": ["https://github.com/dotnet/maui/pull/37307#discussion_r3881922804"]}
+    languages:
+      - csharp
+    message: >-
+      UIDevice.OrientationDidChangeNotification is only posted while device-orientation
+      generation is enabled. Call UIDevice.CurrentDevice.BeginGeneratingDeviceOrientationNotifications()
+      before registering this observer (and balance it afterwards with
+      EndGeneratingDeviceOrientationNotifications()).
+    severity: WARNING
+    patterns:
+      - pattern: |
+          NSNotificationCenter.DefaultCenter.AddObserver(UIDevice.OrientationDidChangeNotification, ...)
+      - pattern-not-inside: |
+          {
+            ...
+            UIDevice.CurrentDevice.BeginGeneratingDeviceOrientationNotifications();
+            ...
+          }

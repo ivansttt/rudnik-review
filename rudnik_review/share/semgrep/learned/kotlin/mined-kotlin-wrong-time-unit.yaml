@@ -1,0 +1,15 @@
+rules:
+  - id: kotlin-wrong-time-unit
+    metadata: {"rule": "kotlin-wrong-time-unit", "evidence": ["https://github.com/Kotlin/kotlinx.coroutines/pull/3603#discussion_r1090298008"]}
+    languages:
+      - kotlin
+    message: >-
+      Duration value is converted with `inWholeMicroseconds` and passed to a
+      parameter that expects milliseconds (e.g. `delayTimeMillis`), so the time
+      scale is off by a factor of 1000.
+    severity: WARNING
+    patterns:
+      - pattern: advanceTimeBy($DUR.inWholeMicroseconds)
+      - metavariable-pattern:
+          metavariable: $DUR
+          pattern: $X

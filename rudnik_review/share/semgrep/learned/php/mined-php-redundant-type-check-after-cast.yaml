@@ -1,0 +1,12 @@
+rules:
+  - id: php-redundant-type-check-after-cast
+    metadata: {"rule": "php-redundant-type-check-after-cast", "evidence": ["https://github.com/laravel/framework/pull/54724#discussion_r1962983016"]}
+    languages: [php]
+    severity: WARNING
+    message: "Redundant type check: $X is already type-hinted as int, so is_int($X) is always true and the guard is dead."
+    patterns:
+      - pattern: is_int($X)
+      - pattern-inside: |
+          function (int $X) {
+            ...
+          }

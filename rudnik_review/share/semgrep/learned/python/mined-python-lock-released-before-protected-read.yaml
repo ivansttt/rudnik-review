@@ -1,0 +1,11 @@
+rules:
+  - id: python-lock-released-before-protected-read
+    metadata: {"rule": "python-lock-released-before-protected-read", "evidence": ["https://github.com/python/cpython/pull/159965#discussion_r4364516248"]}
+    languages:
+      - python
+    message: |
+      The import lock is released by `_lock_unlock_module` before reading the shared `sys.modules` state it protects; a concurrent modification can be observed. Read the state while the lock is still held.
+    severity: ERROR
+    pattern: |
+      _lock_unlock_module($NAME)
+      $VAR = sys.modules.get($NAME, $DEFAULT)

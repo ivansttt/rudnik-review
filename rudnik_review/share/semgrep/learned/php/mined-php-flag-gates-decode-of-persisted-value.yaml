@@ -1,0 +1,13 @@
+rules:
+  - id: php-flag-gates-decode-of-persisted-value
+    metadata: {"rule": "php-flag-gates-decode-of-persisted-value", "evidence": ["https://github.com/laravel/framework/pull/58482#discussion_r2724476790", "https://github.com/laravel/framework/pull/58482#discussion_r2724907224"]}
+    languages:
+      - php
+    message: >-
+      A mutable static flag gates decoding of persisted values while encoding is applied unconditionally, leaving stored values unresolved after the flag changes.
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          $CLASS === null ? null : Relation::getMorphAlias($CLASS)
+      - pattern: |
+          return self::$FLAG ? (Relation::getMorphedModel($VALUE) ?? $VALUE) : $VALUE;

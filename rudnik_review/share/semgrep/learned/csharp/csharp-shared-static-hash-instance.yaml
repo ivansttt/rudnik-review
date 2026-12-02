@@ -1,0 +1,12 @@
+rules:
+  - id: csharp-shared-static-hash-instance
+    languages: [regex]
+    severity: WARNING
+    message: >-
+      One static hash or crypto object is shared by every caller, but these objects keep state between calls and are not thread-safe:
+      concurrent use gives wrong digests or CryptographicException. Use the static HashData/one-shot API or a new instance per call.
+    paths:
+      include: ["*.cs"]
+    patterns:
+      - pattern-regex: '\bstatic\s+(?:readonly\s+)?(?:System\.Security\.Cryptography\.)?(?:MD5|SHA1|SHA256|SHA384|SHA512|HashAlgorithm|HMACSHA1|HMACSHA256|HMACSHA384|HMACSHA512|HMACMD5|KeyedHashAlgorithm|ICryptoTransform|Aes|SymmetricAlgorithm|IncrementalHash)\??\s+\w+\s*(?:\{\s*get;\s*\}\s*)?='
+      - pattern-not-regex: '\[ThreadStatic\][\s\w]*\bstatic\s+(?:readonly\s+)?[\w.]+\s+\w+\s*='

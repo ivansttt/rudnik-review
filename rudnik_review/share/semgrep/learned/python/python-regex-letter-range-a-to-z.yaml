@@ -1,0 +1,17 @@
+rules:
+- id: python-regex-letter-range-a-to-z
+  languages:
+  - python
+  severity: WARNING
+  message: The range A-z also covers [ \ ] ^ _ and backtick; write A-Za-z.
+  metadata:
+    kind: bug
+    source: 'RULES-PY 27 Nov 2026: idea from public analyser catalogues, written and measured by rudnik'
+  patterns:
+  - pattern: re.$F("$R", ...)
+  - metavariable-regex:
+      metavariable: $F
+      regex: ^(compile|match|search|fullmatch|findall|finditer|split|sub|subn)$
+  - metavariable-regex:
+      metavariable: $R
+      regex: ^(.*[^\\])?\[[^\]]*A-z

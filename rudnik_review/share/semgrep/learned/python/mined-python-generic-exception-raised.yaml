@@ -1,0 +1,10 @@
+rules:
+  - id: python-generic-exception-raised
+    metadata: {"rule": "python-generic-exception-raised", "evidence": ["https://github.com/pandas-dev/pandas/pull/61484#discussion_r2105350001"]}
+    languages:
+      - python
+    message: The generic Exception class is raised where a specific exception type would communicate the failure to callers.
+    severity: INFO
+    pattern-either:
+      - pattern: raise Exception(...)
+      - pattern: raise Exception

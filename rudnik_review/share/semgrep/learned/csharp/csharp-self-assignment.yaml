@@ -1,0 +1,12 @@
+rules:
+  - id: csharp-self-assignment
+    languages: [regex]
+    severity: WARNING
+    message: >-
+      The variable is assigned to itself, which does nothing; a parameter or `this.` field was probably meant (often a constructor
+      argument that shadows the field).
+    paths:
+      include: ["*.cs"]
+    pattern-either:
+      - pattern-regex: '(?m)(?:^|[;{}]|\belse)[ \t]*(?://[^\n]*)?\r?\n[ \t]*\K(\w+(?:\.\w+)*)[ \t]*=[ \t]*\1[ \t]*;'
+      - pattern-regex: '(?m)(?:^|[;{}]|\belse)[ \t]*(?://[^\n]*)?\r?\n[ \t]*\Kthis\.(\w+(?:\.\w+)*)[ \t]*=[ \t]*this\.\1[ \t]*;'

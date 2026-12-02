@@ -1,0 +1,8 @@
+rules:
+  - id: swift-unowned-self-capture
+    metadata: {"rule": "swift-unowned-self-capture", "evidence": ["https://github.com/kickstarter/ios-oss/pull/2310#discussion_r1989943310"]}
+    languages: [swift]
+    message: Unowned self capture can dangle and crash
+    severity: INFO
+    patterns:
+      - pattern-regex: '\[unowned self\]'

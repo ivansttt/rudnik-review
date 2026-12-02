@@ -1,0 +1,11 @@
+rules:
+  - id: csharp-redundant-null-guard-callee-handles-null
+    metadata: {"rule": "csharp-redundant-null-guard-callee-handles-null", "evidence": ["https://github.com/PowerShell/PowerShell/pull/26252#discussion_r2778898796"]}
+    languages: [csharp]
+    message: "The null guard duplicates null handling already performed by the called method."
+    severity: INFO
+    pattern: |
+      if ($X != null)
+      {
+          $Y = $FUNC($X);
+      }

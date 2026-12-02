@@ -1,0 +1,14 @@
+rules:
+  - id: python-shadowed-builtin
+    metadata: {"rule": "python-shadowed-builtin", "evidence": ["https://github.com/TheAlgorithms/Python/pull/5640#discussion_r738509889"]}
+    languages: [python]
+    severity: WARNING
+    message: "Parameter `len` shadows the built-in `len`"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              def $F(..., len, ...):
+                  ...
+          - pattern: |
+              def $F(..., len: $TYPE, ...):
+                  ...

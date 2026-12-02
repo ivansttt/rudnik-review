@@ -1,0 +1,16 @@
+rules:
+  - id: sql-rls-schema-ignores-capability
+    metadata: {"rule": "sql-rls-schema-ignores-capability", "evidence": ["https://github.com/apache/superset/pull/45681#discussion_r4378135192", "https://github.com/apache/superset/pull/45681#discussion_r4378135223", "https://github.com/apache/superset/pull/45681#discussion_r4378135237", "https://github.com/apache/superset/pull/45681#discussion_r4378796476", "https://github.com/apache/superset/pull/45681#discussion_r4379441152"]}
+    languages:
+      - python
+    severity: ERROR
+    message: >-
+      RLS and cache-key schema resolution derives the lookup schema from
+      self.schema (or falls back to an empty string) without gating on whether
+      the engine honors per-query schema selection, so predicates are collected
+      for a schema the executed query does not use.
+    pattern-either:
+      - pattern: |
+          default_schema = self.schema or self.database.get_default_schema(self.catalog)
+      - pattern: |
+          self.database.resolve_query_default_schema(...) or ""

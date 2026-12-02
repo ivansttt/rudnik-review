@@ -1,0 +1,11 @@
+rules:
+  - id: python-typeerror-for-invalid-value
+    metadata: {"rule": "python-typeerror-for-invalid-value", "evidence": ["https://github.com/pandas-dev/pandas/pull/63887#discussion_r2790580464"]}
+    languages: [python]
+    severity: WARNING
+    message: Raise ValueError instead of TypeError when an argument has the expected type but an invalid value or compound structure.
+    patterns:
+      - pattern-inside: |
+          if $X.dtype.names is not None:
+              ...
+      - pattern: raise TypeError(...)

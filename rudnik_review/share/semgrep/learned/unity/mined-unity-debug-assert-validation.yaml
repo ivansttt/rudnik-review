@@ -1,0 +1,7 @@
+rules:
+  - id: unity-debug-assert-validation
+    metadata: {"rule": "unity-debug-assert-validation", "evidence": ["https://github.com/ppy/osu/pull/25409#discussion_r1390363156"]}
+    languages: [csharp]
+    message: Argument validation should throw an exception instead of relying on Debug.Assert
+    pattern: Debug.Assert($...ARGS)
+    severity: WARNING

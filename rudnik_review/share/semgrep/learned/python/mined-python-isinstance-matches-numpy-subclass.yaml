@@ -1,0 +1,10 @@
+rules:
+  - id: python-isinstance-matches-numpy-subclass
+    metadata: {"rule": "python-isinstance-matches-numpy-subclass", "evidence": ["https://github.com/pandas-dev/pandas/pull/63016#discussion_r2550360740", "https://github.com/pandas-dev/pandas/pull/63016#discussion_r2550365697", "https://github.com/pandas-dev/pandas/pull/63016#discussion_r2557251576", "https://github.com/pandas-dev/pandas/pull/63016#discussion_r2557254277"]}
+    languages:
+      - python
+    message: isinstance scalar check also matches numpy subclasses
+    severity: WARNING
+    pattern-either:
+      - pattern: assert isinstance($X, float)
+      - pattern: assert isinstance($X, int)

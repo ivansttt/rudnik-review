@@ -1,0 +1,9 @@
+rules:
+  - id: python-http-redirect-downgrade-unchecked
+    metadata: {"rule": "python-http-redirect-downgrade-unchecked", "evidence": ["https://github.com/langflow-ai/langflow/pull/13632#discussion_r3423435596"]}
+    languages:
+      - python
+    message: HTTP fetch follows redirects without rejecting a scheme downgrade
+    severity: WARNING
+    patterns:
+      - pattern: urllib.request.urlopen(...)

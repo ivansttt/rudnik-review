@@ -1,0 +1,7 @@
+rules:
+  - id: csharp-decode-full-buffer-without-count
+    metadata: {"rule": "csharp-decode-full-buffer-without-count", "evidence": ["https://github.com/dotnet/aspnetcore/pull/44144#discussion_r987303990"]}
+    languages: [csharp]
+    message: Decode only the read bytes of a buffer, not the entire allocated array
+    severity: INFO
+    pattern: $X.GetString($BUF)

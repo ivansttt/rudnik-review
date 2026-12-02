@@ -1,0 +1,12 @@
+rules:
+  - id: sql-undocumented-api-parameter
+    metadata: {"rule": "sql-undocumented-api-parameter", "evidence": ["https://github.com/apache/superset/pull/43634#discussion_r3877781296"]}
+    languages:
+      - python
+    message: >-
+      New public query parameter 'viz_type_names' is read from the rison query
+      argument but is not declared in the endpoint's OpenAPI schema.
+    severity: WARNING
+    pattern-either:
+      - pattern: $ARGS["viz_type_names"]
+      - pattern: '"viz_type_names" not in $ARGS'

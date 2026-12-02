@@ -1,0 +1,12 @@
+rules:
+  - id: java-hardcoded-version-number
+    metadata: {"rule": "java-hardcoded-version-number", "evidence": ["https://github.com/apache/kafka/pull/23965#discussion_r4512118700"]}
+    languages:
+      - java
+    message: Hardcoded protocol version number instead of the version accessor (use ApiKeys.ALTER_PARTITION.requestHeaderVersion(...))
+    severity: WARNING
+    patterns:
+      - pattern: new AlterPartitionRequest.Builder($DATA, (short) $VERSION)
+      - metavariable-regex:
+          metavariable: $VERSION
+          regex: ^[0-9]+$

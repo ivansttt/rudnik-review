@@ -1,0 +1,13 @@
+rules:
+  - id: python-partial-write-marked-complete
+    metadata: {"rule": "python-partial-write-marked-complete", "evidence": ["https://github.com/crewAIInc/crewAI/pull/8326#discussion_r4326322419", "https://github.com/crewAIInc/crewAI/pull/8326#discussion_r4326322431"]}
+    languages:
+      - python
+    message: A completion marker or full-data-saved message is emitted without accounting for skipped or failed writes, so partial output is treated as complete.
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          if (folder / EXPORT_START_HERE).is_file():
+              ...
+      - pattern: |
+          written, _ = _write_export(folder, files)

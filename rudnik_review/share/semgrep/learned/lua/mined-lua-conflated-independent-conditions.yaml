@@ -1,0 +1,15 @@
+rules:
+  - id: lua-conflated-independent-conditions
+    metadata: {"rule": "lua-conflated-independent-conditions", "evidence": ["https://github.com/koreader/koreader/pull/13068#discussion_r1917365952"]}
+    languages:
+      - lua
+    severity: WARNING
+    message: >-
+      Independent boolean settings are OR-ed together and combined with an OR of
+      independent states, so one setting matches the other's state.
+    pattern: |
+      local $COMBINED = $SUMMARY and ($STATUS == $VAL1 or $STATUS == $VAL2)
+      ...
+      if ($SETTING_1 or $SETTING_2) and $COMBINED then
+          ...
+      end

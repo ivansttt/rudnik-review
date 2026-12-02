@@ -1,0 +1,9 @@
+rules:
+  - id: java-insufficient-wait-condition
+    metadata: {"rule": "java-insufficient-wait-condition", "evidence": ["https://github.com/apache/flink/pull/21292#discussion_r1050810484"]}
+    languages:
+      - java
+    message: This waits only until the job reaches the RUNNING state, but the following operation requires all tasks to actually be running. Use TestUtils.waitUntilAllTasksAreRunning(...) instead.
+    severity: WARNING
+    patterns:
+      - pattern: TestUtils.waitUntilJobIsRunning(...)

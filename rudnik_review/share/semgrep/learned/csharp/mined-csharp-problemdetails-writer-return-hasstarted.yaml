@@ -1,0 +1,8 @@
+rules:
+  - id: csharp-problemdetails-writer-return-hasstarted
+    metadata: {"rule": "csharp-problemdetails-writer-return-hasstarted", "evidence": ["https://github.com/dotnet/aspnetcore/pull/42384#discussion_r919407125", "https://github.com/dotnet/aspnetcore/pull/42384#discussion_r919407243", "https://github.com/dotnet/aspnetcore/pull/42384#discussion_r919417650", "https://github.com/dotnet/aspnetcore/pull/42384#discussion_r919417805"]}
+    languages:
+      - csharp
+    message: Return true or false to indicate whether the problem details response was written, not Response.HasStarted.
+    pattern: return $X.Response.HasStarted;
+    severity: INFO

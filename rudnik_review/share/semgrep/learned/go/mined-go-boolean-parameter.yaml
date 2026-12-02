@@ -1,0 +1,26 @@
+rules:
+  - id: go-boolean-parameter
+    metadata: {"rule": "go-boolean-parameter", "evidence": ["https://github.com/etcd-io/etcd/pull/10725#discussion_r283981471", "https://github.com/etcd-io/etcd/pull/10725#discussion_r283981944"]}
+    languages:
+      - go
+    message: >-
+      Prefer separate methods over a boolean parameter that switches behavior.
+      A bool parameter selects between two distinct behaviors, so call sites pass
+      an unlabeled true/false that is easy to get wrong.
+    severity: WARNING
+    patterns:
+      - pattern-either:
+          - pattern: |
+              func $F(..., $P bool, ...) $RET { ... }
+          - pattern: |
+              type $I interface {
+                ...
+                $F(..., $P bool, ...) $RET
+                ...
+              }
+      - metavariable-regex:
+          metavariable: $F
+          regex: '^[A-Z]'
+      - metavariable-regex:
+          metavariable: $P
+          regex: '^(is|has|should|can|allow|use|with|force|enable|disable|require|skip|override|replace)[A-Z]'

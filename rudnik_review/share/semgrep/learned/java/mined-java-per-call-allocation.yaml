@@ -1,0 +1,10 @@
+rules:
+  - id: java-per-call-allocation
+    metadata: {"rule": "java-per-call-allocation", "evidence": ["https://github.com/netty/netty/pull/9282#discussion_r297829922", "https://github.com/netty/netty/pull/9282#discussion_r297829982"]}
+    languages: [java]
+    severity: INFO
+    message: New helper instance allocated on every call instead of cached in a field
+    pattern: |
+      $T $V = new $T2(...);
+      ...
+      return $V.$M(...);

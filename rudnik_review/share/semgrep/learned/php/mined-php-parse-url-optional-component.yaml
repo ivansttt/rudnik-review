@@ -1,0 +1,14 @@
+rules:
+  - id: php-parse-url-optional-component
+    metadata: {"rule": "php-parse-url-optional-component", "evidence": ["https://github.com/laravel/framework/pull/36861#discussion_r606644226"]}
+    patterns:
+      - pattern: $PARSED['port']
+      - pattern-inside: |
+          $PARSED = parse_url(...);
+          ...
+      - pattern-not-inside: $PARSED['port'] ?? $FALLBACK
+      - pattern-not-inside: isset($PARSED['port'])
+      - pattern-not-inside: array_key_exists('port', $PARSED)
+    message: "The 'port' key from parse_url() is optional and may not exist; access it with null coalescing or check existence."
+    languages: [php]
+    severity: WARNING

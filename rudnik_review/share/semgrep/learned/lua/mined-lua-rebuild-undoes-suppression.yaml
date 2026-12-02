@@ -1,0 +1,15 @@
+rules:
+  - id: lua-rebuild-undoes-suppression
+    metadata: {"rule": "lua-rebuild-undoes-suppression", "evidence": ["https://github.com/koreader/koreader/pull/15781#discussion_r3717155780", "https://github.com/koreader/koreader/pull/15781#discussion_r3717179831"]}
+    languages: [lua]
+    message: A callback that rebuilds the whole key_events set re-adds bindings that were suppressed from the outside.
+    severity: INFO
+    patterns:
+      - pattern-either:
+        - pattern: $OBJ.focus_keys_callback = $OBJ.registerKeyEvents
+        - pattern: |
+            $OBJ.focus_keys_callback = function($M)
+              ...
+              $M:registerKeyEvents()
+              ...
+            end

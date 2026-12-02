@@ -1,0 +1,16 @@
+rules:
+  - id: sql-lock-held-during-reentrant-callback
+    metadata: {"rule": "sql-lock-held-during-reentrant-callback", "evidence": ["https://github.com/apache/superset/pull/44892#discussion_r4194661987"]}
+    languages:
+      - python
+    message: >-
+      The non-reentrant lock `_RESOLVE_LOCK` is held while `_host_purge_policies`
+      invokes the host provider. A provider that builds its policy from a
+      built-in one re-enters `_resolved_registry()` and deadlocks on the same
+      lock.
+    severity: ERROR
+    patterns:
+      - pattern-inside: |
+          with _RESOLVE_LOCK:
+              ...
+      - pattern: _host_purge_policies(provider)

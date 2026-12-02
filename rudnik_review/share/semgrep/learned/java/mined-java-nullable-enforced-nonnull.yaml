@@ -1,0 +1,56 @@
+rules:
+  - id: java-nullable-enforced-nonnull
+    metadata: {"rule": "java-nullable-enforced-nonnull", "evidence": ["https://github.com/apache/flink/pull/15175#discussion_r593813599", "https://github.com/apache/flink/pull/15175#discussion_r593813673"]}
+    languages:
+      - java
+    message: 'Parameter annotated @Nullable is checked with checkNotNull/requireNonNull, contradicting the @Nullable contract.'
+    severity: WARNING
+    pattern-either:
+      - pattern: |
+          $R $M(..., @Nullable $T $P, ...) {
+            ...
+            checkNotNull($P);
+            ...
+          }
+      - pattern: |
+          $R $M(..., @Nullable $T $P, ...) {
+            ...
+            requireNonNull($P);
+            ...
+          }
+      - pattern: |
+          $R $M(..., @Nullable $T $P, ...) {
+            ...
+            $O.checkNotNull($P);
+            ...
+          }
+      - pattern: |
+          $R $M(..., @Nullable $T $P, ...) {
+            ...
+            $O.requireNonNull($P);
+            ...
+          }
+      - pattern: |
+          $M(..., @Nullable $T $P, ...) {
+            ...
+            checkNotNull($P);
+            ...
+          }
+      - pattern: |
+          $M(..., @Nullable $T $P, ...) {
+            ...
+            requireNonNull($P);
+            ...
+          }
+      - pattern: |
+          $M(..., @Nullable $T $P, ...) {
+            ...
+            $O.checkNotNull($P);
+            ...
+          }
+      - pattern: |
+          $M(..., @Nullable $T $P, ...) {
+            ...
+            $O.requireNonNull($P);
+            ...
+          }

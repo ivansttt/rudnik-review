@@ -1,0 +1,14 @@
+rules:
+  - id: rust-tempfile-dropped-before-process-exit
+    metadata: {"rule": "rust-tempfile-dropped-before-process-exit", "evidence": ["https://github.com/rust-lang/cargo/pull/10546#discussion_r846145376"]}
+    languages: [rust]
+    message: Temporary file guard is dropped while a spawned child process that accesses it may still be running.
+    severity: ERROR
+    patterns:
+      - pattern: |
+          let (mut $CMD, $TEMPFILE) = $BUILD;
+          ...
+          $CMD.spawn()
+      - metavariable-regex:
+          metavariable: $TEMPFILE
+          regex: ^_

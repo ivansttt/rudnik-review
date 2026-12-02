@@ -1,0 +1,52 @@
+rules:
+  - id: java-redundant-intermediate-conversion
+    metadata: {"rule": "java-redundant-intermediate-conversion", "evidence": ["https://github.com/apache/kafka/pull/23165#discussion_r3818039561", "https://github.com/apache/kafka/pull/23165#discussion_r4152867678"]}
+    languages:
+      - java
+    message: Value converted through an intermediate representation instead of constructing the target directly
+    severity: WARNING
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: Integer.parseInt($VAR)
+              - pattern: Long.parseLong($VAR)
+              - pattern: Double.parseDouble($VAR)
+              - pattern: Float.parseFloat($VAR)
+              - pattern: Short.parseShort($VAR)
+              - pattern: Byte.parseByte($VAR)
+              - pattern: Integer.valueOf($VAR)
+              - pattern: Long.valueOf($VAR)
+          - pattern-either:
+              - pattern-inside: |
+                  $VAR = $MAP.getOrDefault($K, Integer.toString($DEF));
+                  ...
+              - pattern-inside: |
+                  $VAR = $MAP.getOrDefault($K, Long.toString($DEF));
+                  ...
+              - pattern-inside: |
+                  $VAR = $MAP.getOrDefault($K, String.valueOf($DEF));
+                  ...
+              - pattern-inside: |
+                  $VAR = $MAP.getOrDefault($K, "" + $DEF);
+                  ...
+      - pattern-either:
+          - pattern: Integer.parseInt($MAP.getOrDefault($K, Integer.toString($DEF)))
+          - pattern: Long.parseLong($MAP.getOrDefault($K, Long.toString($DEF)))
+          - pattern: Integer.parseInt($MAP.getOrDefault($K, String.valueOf($DEF)))
+          - pattern: Long.parseLong($MAP.getOrDefault($K, String.valueOf($DEF)))
+      - patterns:
+          - pattern-either:
+              - pattern: $TARGET.fromMap($MAP)
+              - pattern: fromMap($MAP)
+          - pattern-either:
+              - pattern-inside: |
+                  $MAP = <... Collectors.toMap(...) ...>;
+                  ...
+              - pattern-inside: |
+                  $MAP = <... toMap(...) ...>;
+                  ...
+      - pattern-either:
+          - pattern: $TARGET.fromMap(<... Collectors.toMap(...) ...>)
+          - pattern: fromMap(<... Collectors.toMap(...) ...>)
+          - pattern: $TARGET.fromMap(<... toMap(...) ...>)
+          - pattern: fromMap(<... toMap(...) ...>)

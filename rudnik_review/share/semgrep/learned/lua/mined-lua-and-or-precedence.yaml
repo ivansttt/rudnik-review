@@ -1,0 +1,8 @@
+rules:
+  - id: lua-and-or-precedence
+    metadata: {"rule": "lua-and-or-precedence", "evidence": ["https://github.com/koreader/koreader/pull/11678#discussion_r1564558873"]}
+    languages: [lua]
+    severity: WARNING
+    message: Mixing `and` and `or` without parentheses groups terms by Lua precedence.
+    patterns:
+      - pattern: $A == $B and $C == $D or $E == $F
