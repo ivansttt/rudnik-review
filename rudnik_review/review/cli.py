@@ -89,13 +89,15 @@ JVM_BUILD = {"image": "agent-jvm", "builds": True}  # builds by mvn or gradle (1
 # is built once a base, from the base alone: the C# one adds what analyse reads with, and the packs its offline restore needs.
 BASES = {
     "agent-jvm": "FROM docker.io/library/maven:3.9-eclipse-temurin-21\n",
-    "agent-dotnet": "FROM mcr.microsoft.com/dotnet/sdk:9.0\nRUN apt-get update && apt-get"
+    "agent-dotnet": "FROM mcr.microsoft.com/dotnet/sdk:10.0\nRUN apt-get update && apt-get"
     " install -y --no-install-recommends jq python3 && rm -rf /var/lib/apt/lists/*\n",
 }
 # Each target's packs and the analyser packages, restored into the image's own packages folder: a pack is a PackageDownload, which NuGet
 # takes from that folder alone, never from a fallback (tried 27 Nov 2026: serilog-expressions' net8.0 asked nuget.org). By project:
 # its SDK, targets, and properties.
-NETS = "net6.0;net7.0;net8.0;net9.0"
+# net10.0 too, and the SDK that builds it (PILOT5, 2 Dec 2026: on Arch's dotnet-sdk 10.0.114 a net10.0 project's check said roslyn failed,
+# NETSDK1045, as the 9.0 SDK cannot target .NET 10, the LTS since Nov 2025); the 10.0 SDK still builds net6.0 to net9.0 from these packs.
+NETS = "net6.0;net7.0;net8.0;net9.0;net10.0"
 SEEDS = {
     "lib": (
         "Microsoft.NET.Sdk",
@@ -122,6 +124,7 @@ BOXED = {
     "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
     "DOTNET_NOLOGO": "1",
 }
+IMAGE_SECONDS = 1800  # setup's clock for a build tool's image (PILOT5): a fresh box's pull and restore, not a tool's 300 s
 # The release's tools first on the PATH, before the image's
 BOXED_PATH = 'PATH="$0:$PATH" exec "$@"'
 # A vendor's release asset in its own words for this machine (the [desktop] table's `release`), as structure-tools.sh's release_url names Linux's.
@@ -364,14 +367,7 @@ def runner(
 def boxed(image: str, name: str, cwd: str, deadline: float) -> list[str]:
     """The podman words that run a command in <cwd> in a container <name> of <image>'s base (2126), its tag built first if podman has none,
     by the tool's <deadline> (time.monotonic's): the look and the build share its one clock (review, 27 Nov 2026: each had its own)."""
-    text = based(image)
-    tag = f"rudnik-review-{image}:{hashlib.sha256(text.encode()).hexdigest()[:12]}"
-    if run(["podman", "image", "exists", tag], timeout=remaining(deadline)).returncode:
-        with tempfile.TemporaryDirectory() as empty:  # the build reads nothing here
-            built = ["podman", "build", "-q", "-t", tag, "-f", "-", empty]
-            done = run(built, input=text, timeout=remaining(deadline))
-        if done.returncode:
-            raise OSError(f"podman build {tag} failed: {done.stderr.strip()[-500:]}")
+    tag = imaged_by(image, deadline)
     words = ["podman", "run", "--rm", "--name", name, "--network", "none"]
     # podman forwards the host's proxy variables, credentials and all, unless told not to (review, 27 Nov 2026)
     words += ["--http-proxy=false"]
@@ -383,6 +379,34 @@ def boxed(image: str, name: str, cwd: str, deadline: float) -> list[str]:
         words += ["-v", f"{held}:{at}:O"] if held.is_dir() else ["--tmpfs", at]
     words += [w for k, v in BOXED.items() for w in ("-e", f"{k}={v}")]
     return [*words, "--entrypoint", "sh", tag, "-c", BOXED_PATH, str(TOOLS / "bin")]
+
+
+def imaged_by(image: str, deadline: float) -> str:
+    """<image>'s tag, its Containerfile's sha256, built first if podman has none, by <deadline> (time.monotonic's): boxed's on a tool's clock,
+    setup's on IMAGE_SECONDS. A failed build raises OSError with podman's words, a build past the deadline TimeoutExpired."""
+    text = based(image)
+    tag = f"rudnik-review-{image}:{hashlib.sha256(text.encode()).hexdigest()[:12]}"
+    if run(["podman", "image", "exists", tag], timeout=remaining(deadline)).returncode:
+        with tempfile.TemporaryDirectory() as empty:  # the build reads nothing here
+            built = ["podman", "build", "-q", "-t", tag, "-f", "-", empty]
+            done = run(built, input=text, timeout=remaining(deadline))
+        if done.returncode:
+            raise OSError(f"podman build {tag} failed: {done.stderr.strip()[-500:]}")
+    return tag
+
+
+def built_or_said(images: set[str]) -> None:
+    """Each of <images> built on IMAGE_SECONDS when podman is here (PILOT5); one that is not, one line on stderr, podman's words on it
+    flattened (review, 2 Dec 2026: a pull's progress and its error were two lines)."""
+    for image in sorted(images) if shutil.which("podman") else []:
+        try:
+            _ = imaged_by(image, time.monotonic() + IMAGE_SECONDS)
+        except (OSError, subprocess.SubprocessError) as e:
+            why = " ".join(str(e).split())[-300:]
+            print(
+                f"{image}: its podman image was not built ({why}); the first check builds it",
+                file=sys.stderr,
+            )
 
 
 def remaining(deadline: float) -> float:
@@ -636,7 +660,8 @@ def setup(a: argparse.Namespace, only: list[str] | None = None) -> int:
     wanted = shallow(plan(".", snapshot()), getattr(a, "deep", False))[0]
     registry, pips = tools(), {}
     PATH[1].mkdir(parents=True, exist_ok=True)
-    for name in gettable(wanted["tools"] if only is None else only, registry):
+    names = gettable(wanted["tools"] if only is None else only, registry)
+    for name in names:
         tool = registry[name]
         # spec 1768: the developer's toolchain brings it, never a gap; said where its program is not
         if "from" in tool:
@@ -664,6 +689,17 @@ def setup(a: argparse.Namespace, only: list[str] | None = None) -> int:
                     link(alias, ROOT / tool["link"])
     if pips:
         install(pips)
+    # PILOT5 (2 Dec 2026): the first check on a fresh box built agent-dotnet's image (sdk and four frameworks' packs, a 900 MB pull) on
+    # roslyn's own 300 s, so roslyn was not checked; setup builds the image of each build tool it set up (none it said cannot be installed),
+    # on a clock of its own, quiet when built. One that fails is said on stderr, which the bare command's quiet setup keeps, and left to the
+    # first check, as before (2126); with no podman, check names those tools.
+    built_or_said(
+        {
+            registry[n]["image"]
+            for n in names
+            if registry[n].get("builds") and installable(registry[n])
+        }
+    )
     for stack in wanted["gaps"]:
         print(f"{stack}: no analyser yet; it is formatted and scanned for secrets only")
     MARK.write_text(registry_sum(), encoding="utf-8")
