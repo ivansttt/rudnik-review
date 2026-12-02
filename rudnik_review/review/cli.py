@@ -34,6 +34,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -2170,23 +2171,51 @@ def held(stop: Run, server: Server) -> Iterator[None]:
 
 # 2108 (V10's load test, 25 Nov 2026): the seconds between sends of a request oMLX answered 409, busy with the model's other variant
 BUSY = 2
+# 2159 (PILOT5, 2 Dec 2026: ollama 0.40 answers 400 to a trace's reasoning_effort for qwen2.5-coder:14b, so every claim went untraced)
+THINKLESS = "does not support thinking"
+# the (url, model)s that answered so: their asks go without reasoning_effort
+thinkless: set[tuple[str, str]] = set()
 
 
 def busy(url: str, ask: D, stop: Run) -> D:
     """<ask> posted to <url>'s chat. 2108 (V9i, 24 Nov 2026: oMLX answers 409 to a request for a model's profile while one for the model
     runs, and the other way round): a 409 is the server busy, not down: sent again each BUSY s while <stop> is unset, each send waiting
-    what is left of SECONDS, so no answer comes later than SECONDS; raised when a send would not fit."""
+    what is left of SECONDS, so no answer comes later than SECONDS; raised when a send would not fit. 2159: a 400 saying THINKLESS to
+    an ask with reasoning_effort is sent again at once without it while time is left, as every ask of that model at <url> sent after it is."""
     end = time.monotonic() + SECONDS
     while True:
+        model = (url, str(ask.get("model")))
+        sent = dict(ask)
+        if model in thinkless and "reasoning_effort" in sent:
+            del sent["reasoning_effort"]
         try:
-            return post(url + "/chat/completions", ask, HEAD, end - time.monotonic())
+            return post(url + "/chat/completions", sent, HEAD, end - time.monotonic())
         except OSError as e:
+            if (
+                getattr(e, "code", 0) == 400
+                and "reasoning_effort" in sent
+                and THINKLESS in body(e)
+            ):
+                thinkless.add(model)
+                if end > time.monotonic():
+                    continue
+                raise  # no time left: chat sends it again, as a 400 (2056), now without it
             if (
                 getattr(e, "code", 0) != 409
                 or end - time.monotonic() <= BUSY
                 or stop.wait(BUSY)
             ):
                 raise
+
+
+def body(e: OSError) -> str:
+    """An HTTP error's answer, read once; empty for any other error or an answer that cannot be read (cut short: IncompleteRead)."""
+    if not isinstance(e, urllib.error.HTTPError):
+        return ""
+    try:
+        return e.read().decode(errors="replace")
+    except (OSError, http.client.HTTPException):
+        return ""
 
 
 def endpoint(where: str, flag: str) -> Server:
