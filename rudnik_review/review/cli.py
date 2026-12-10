@@ -253,11 +253,18 @@ CLI = {
     "openai": ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "-"],
     "anthropic": ["claude", "-p", "--tools", ""],
 }
-VERIFY = """You check a reviewer's claims about a code change; you wrote neither. Follow each claim from its input in the diff yourself:
+VERIFY = """You check a reviewer's claims about a code change; you wrote neither. Not a defect: style, naming, missing tests or docs,
+speculative hardening, behaviour the change clearly intends, and a problem that existed before and is unchanged. Follow each claim from its input in the diff yourself:
 "confirm" when the wrong behaviour happens, or a warning's risk follows from its input, "refute" when not, with your trace. Answer one
 JSON object alone, one verdict a claim by its n: {"verdicts": [{"n": 1, "verdict": "confirm", "trace": "the input, the lines followed,
 what happens"}]}. The claims:
 """
+# 2179 (COMBO1, 5 Dec 2026): a spot few readers name goes to one strict judge of the whole commit, VERIFY's question with this opening
+JUDGE = """You judge the reviewers' notes on one commit, grouped into spots; you wrote neither the code nor the notes. For each spot, is it
+a defect this change brings in, with a reachable input that fails? Most commits have none and one with a defect rarely has several,
+so be strict, and trust the code over the notes. """ + VERIFY.split(
+    "you wrote neither. ", 1
+)[1]
 
 
 class Refused(Exception):
@@ -856,6 +863,7 @@ def found(
     --local lane, started beside the analysers once the change is known (1957), the line of what was not checked, or none (spec 1730; one setup would install only where it reads a file, 2013), the change's stacks,
     whose rules the review cites (spec 1797), and what was checked; the rules not shown, those --local does not ask among them, said once (1934)."""
     mb, rev, names = change(a)
+    a.rev = rev  # the tree the diff is of, which a panel reads: a second snapshot may hold work saved since (2177, the review)
     shipped = {n: t.get("blocks", []) for n, t in tools().items()}
     named = lambda f: f["rule"] in shipped.get(f["tool"], [])
     # as git writes it: bytes, so no \r in a line is read as its end (text=True's universal newlines did)
@@ -956,12 +964,22 @@ def not_checked(head: D, unset: list[str], lost: dict[str, str]) -> str:
 
 
 def crash_line(why: str) -> str:
-    """A crash's evidence as `(exit 3): its last line with text`, or `(<the runner's error>)` where no exit ended it."""
+    """A crash's evidence as `(exit 3): its last line with text`, or `(<the runner's error>)` where no exit ended it,
+    and, where Maven refused offline, the command that fills its cache."""
     *before, last = [line for line in why.splitlines() if line.strip()] or [""]
-    return (
+    said = (
         f"({last}): {before[-1]}"
         if last.startswith("exit ") and before
         else f"({last})"
+    )
+    # Maven offline over a cache nobody filled: the fix is analyse's own build, online once, its plugin pinned at
+    # share/agent-jvm/analyse:21 (go-offline never fetches it; pilot rehearsal, 2 Dec 2026: javapoet's 6 runs ended exit 2 saying nothing)
+    fill = "mvn compile org.apache.maven.plugins:maven-compiler-plugin:3.15.0:compile"
+    offline = re.search(r"Cannot access .+ in offline mode", why, re.IGNORECASE)
+    return (
+        f"{said} (Maven is offline: run {fill} in the project once, online)"
+        if offline
+        else said
     )
 
 
@@ -1125,7 +1143,7 @@ def check(a: argparse.Namespace) -> int:
     if unchecked:  # said before the model is asked: a review that raises never hides it (spec 1730)
         print(unchecked, file=sys.stderr)
     try:
-        rows += llm(diff, stacks, a.author, rows, "") if a.llm else []
+        rows += llm(diff, stacks, a.author, rows, "", rev=a.rev) if a.llm else []
         rows += pending.result()
     except Exception as e:  # said, and the exit still decided (spec 1730)
         if a.hook:
@@ -1524,7 +1542,7 @@ def red(
         rows, diff, _, unchecked, stacks, _ = found(a)
         stops = [r for r in rows if r["blocking"]]
         try:
-            said = llm(diff, stacks, a.author, rows, reply, say)
+            said = llm(diff, stacks, a.author, rows, reply, say, a.rev)
             model = [r for r in said if r["blocking"]]
         finally:  # an answer upheld drops its finding though the review failed (spec 1735)
             gone = upheld()
@@ -1839,53 +1857,148 @@ def llm(
     rows: list[D],
     reply: str,
     say: Callable[[str], object] = failed,
+    rev: str = "",
 ) -> list[D]:
     """1239 with the developer's own keys or signed-in CLIs: an ERROR blocks when the verifier, of another family, confirms it.
     One it gave no answer for is a warning, one it refutes an info (spec 1736: a developer cannot wait or ask again as the gate can), and
     with no verifier no model finding blocks: the analysers alone set the exit. The NOTE-WRONG answers in the
     agent's <reply> ride the verifier's request; an upheld one drops its finding (spec 1669). The review cites the rules of the
-    change's <stacks>, and a finding citing a rule of theirs is capped at its tier (findings.cite, findings.capped)."""
+    change's <stacks>, and a finding citing a rule of theirs is capped at its tier (findings.cite, findings.capped). With review.toml's
+    [[readers]], a panel reads the change's tree <rev>, the diff's, in the reviewer's place (2177), and a [judge] there takes the spots
+    fewer than `sure` readers name, all in one request (2179)."""
     if off():
         return []
     own = family(author or "")
     reviewer, verifier = roles(own)
-    if not reviewer:
+    readers = configured().get("readers", [])
+    if not (reviewer or readers):
         failed(
             "no second reviewer: sign in to Codex or Claude Code, whichever did not write this change"
         )
         return []
     # 1239: the verifier is a third family, neither the reviewer's nor the author's (the lock's proof, 32c86f228,
-    # refuses a DeepSeek verifier of a DeepSeek author's change)
-    named = [
-        n for n in (author, *(r["provider"] for r in (reviewer, verifier) if r)) if n
-    ]
-    families = [family(n) for n in named]
-    if len(set(families)) < len(families):
-        raise Refused(
-            "the reviewer and the verifier must be other vendors' models than the author's: "
-            + ", ".join(named)
-        )
+    # refuses a DeepSeek verifier of a DeepSeek author's change); 2177: a panel is many families by design, three agreeing the second reader;
+    # 2179: the panel's verifier and judge each of another family than the author
+    judge = configured().get("judge") if readers else None
+    for judges in ((verifier,), (judge,)) if readers else ((reviewer, verifier),):
+        named = [n for n in (author, *(r["provider"] for r in judges if r)) if n]
+        families = [family(n) for n in named]
+        if len(set(families)) < len(families):
+            raise Refused(
+                "the reviewer and the verifier must be other vendors' models than the author's: "
+                + ", ".join(named)
+            )
+    # a panel's readers are not named here: one that fails is named once, by itself (2177)
+    to = f"review.toml's {len(readers)} readers" if readers else reviewer["model"]
     say(
-        f"this change's diff was sent to {reviewer['model']} for a second review; turn it off with: git config rudnik-review.model off"
+        f"this change's diff was sent to {to} for a second review; turn it off with: git config rudnik-review.model off"
     )
     found: list[D] = []
+    few: list[D] = []  # 2179: the spots for the judge
     books = findings.books(stacks)
     prompt = findings.REVIEW + findings.cite(books) + "The diff:\n" + diff
     try:
-        said = answer(reviewer, prompt, "findings", Refused)
-        found = findings.capped(reviewed(said, reviewer["model"]), books)
+        if readers:
+            agree = configured().get("agree", 3)
+            sure = configured().get("sure", 5) if judge else agree
+            found, few = agreed(panel(readers, prompt, rev), agree, sure)
+        else:
+            said = answer(reviewer, prompt, "findings", Refused)
+            found = reviewed(said, reviewer["model"])
+        found, few = findings.capped(found, books), findings.capped(few, books)
     finally:  # spec 1735: the answers are judged whether the review answered or not
-        judged(reviewer, verifier, rows, found, reply, diff)
+        shown = files_of(found, rev) if readers else ""
+        judged(
+            reviewer or readers[0],
+            verifier,
+            rows,
+            found,
+            reply,
+            shown + "The diff:\n" + diff,
+        )
+        if few and judge:
+            verify(judge, few, [], files_of(few, rev) + "The diff:\n" + diff, JUDGE)
     # an answer this branch upheld drops its finding with a verifier or without (the review, 11 Nov 2026)
     gone = upheld()
     return [
-        {
-            **x,
-            "blocking": bool(verifier) and x.get("verdict") == "confirm" and blocks(x),
-        }
-        for x in found
+        {**x, "blocking": bool(by) and x.get("verdict") == "confirm" and blocks(x)}
+        for by, spots in ((verifier, found), (judge, few))
+        for x in spots
         if x.get("fingerprint") not in gone
     ]
+
+
+def panel(readers: list[D], prompt: str, rev: str) -> list[list[D]]:
+    """Each reader's findings, asked at once, a thread a reader, in review.toml's order: a CLI's in the change's tree <rev>, unpacked once
+    into a folder they share and not the repository's root, which under --staged holds work the diff does not (2177). One that fails is
+    said by its model and left out."""
+
+    def read(reader: D, tree: Path) -> list[D]:
+        ask = TREE + prompt if "cli" in reader else prompt
+        try:
+            return reviewed(
+                answer(reader, ask, "findings", Refused, tree), reader["model"]
+            )
+        except Refused as e:
+            failed(e)
+            return []
+
+    with tempfile.TemporaryDirectory() as d, ThreadPoolExecutor(len(readers)) as pool:
+        tree = unpack(rev, Path(d, "tree"))
+        return list(pool.map(partial(read, tree=tree), readers))
+
+
+def agreed(said: list[list[D]], agree: int, sure: int) -> tuple[list[D], list[D]]:
+    """The spots <sure> or more readers name, then those <agree> to <sure> - 1 name (2179), each its first claim with the naming readers'
+    models as its source; the rest dropped and counted. A reader's error or warning claim joins the first spot whose first claim is in its file within NEAR lines, else opens one;
+    taken in the readers' order, so the same answers always give the same spots (2177)."""
+    spots: list[
+        tuple[D, dict[int, str]]
+    ] = []  # each spot's first claim, and the readers naming it by their place: their models
+    for reader, claims in enumerate(said):
+        for x in claims:
+            if findings.level(x["severity"]) == "info":
+                continue
+            near = (
+                by
+                for first, by in spots
+                if first["file"] == x["file"]
+                and abs(first.get("line", 0) - x.get("line", 0)) <= NEAR
+            )
+            # a reader counts once, by its place in review.toml: two may share a model's name (the review, 4 Dec 2026)
+            if (by := next(near, None)) is None:
+                spots.append((x, {reader: x["source"]}))
+            else:
+                by.setdefault(reader, x["source"])
+
+    def named(least: int, most: int) -> list[D]:
+        return [
+            {**x, "source": ", ".join(by.values())}
+            for x, by in spots
+            if least <= len(by) < most
+        ]
+
+    if lost := len(named(0, agree)):
+        failed(f"{lost} spots fewer than {agree} readers named were dropped")
+    return named(sure, len(said) + 1), named(agree, sure)
+
+
+def files_of(found: list[D], rev: str) -> str:
+    """Each claimed file as the change's tree <rev> has it, whole up to WHOLE characters, else HALF lines each side of its claim's line."""
+    shown = []
+    for x in found:
+        text = run(["git", "show", f"{rev}:{x['file']}"]).stdout
+        if len(text) > WHOLE:
+            at = x.get("line", 1) - 1
+            text = "".join(text.splitlines(True)[max(at - HALF, 0) : at + HALF + 1])
+        shown.append(f"{x['file']} as the change has it:\n{text}\n")
+    return "".join(dict.fromkeys(shown))
+
+
+# 2177 (READ2 and READ3, 4 Dec 2026): a reader's prompt, its wait (12 minutes median, 25 at worst), how near two claims are one spot, and the
+# verifier's view of a spot's file
+TREE = "Your working directory is the change's tree, as the diff leaves it: read any file there.\n"
+READING, NEAR, WHOLE, HALF = 1800, 10, 50_000, 250
 
 
 def off() -> bool:
@@ -1942,8 +2055,7 @@ def hosted(
         reviewers, verifier = finders(where, judge)
         reviewer = reviewers[0]
         width = int(os.environ.get("RUDNIK_REVIEW_LOCAL_WIDTH") or 4)
-        conf = tomllib.loads(CONF.read_text()) if CONF.is_file() else {}
-        stop = Run(conf.get("verifier"))
+        stop = Run(configured().get("verifier"))
         stop.second = seconded(reviewers, verifier)
         if tier := profiled(stop.second, verifier):  # 2108: the trained verifier
             stop.tier, stop.locks = tier, locked(tier)
@@ -2658,11 +2770,18 @@ def finding(x: object) -> TypeGuard[D]:
     return strings and whole(x.get("line", 0))
 
 
+def configured() -> D:
+    """review.toml, the developer's own roles; none, empty."""
+    return tomllib.loads(CONF.read_text()) if CONF.is_file() else {}
+
+
 def roles(own: str) -> list[D | None]:
     """The reviewer and the verifier: review.toml's, the developer's own; with no [reviewer] there (spec 1715), the signed-in CLIs on the
     PATH of families other than the author's <own>, the first to review and the next to verify (a third family, so 1239 holds)."""
-    conf = tomllib.loads(CONF.read_text()) if CONF.is_file() else {}
-    if "reviewer" in conf:
+    conf = configured()
+    if (
+        "reviewer" in conf or "readers" in conf
+    ):  # 2177: a panel's verifier is review.toml's too
         return [conf.get("reviewer"), conf.get("verifier")]
     found = {f: shutil.which(cmd[0]) for f, cmd in CLI.items() if f != own}
     # absolute: a PATH entry like `bin` finds the program here, and no longer in the empty folder the call runs in (the review, 12 Nov 2026)
@@ -2678,22 +2797,37 @@ def roles(own: str) -> list[D | None]:
     return [*clis, None, None][:2]
 
 
-def verify(verifier: D, found: list[D], answers: list[D], diff: str) -> None:
-    """The verifier's verdicts set on the error and warning claims of <found>, then on the <answers>, numbered after them in one request."""
+def verify(
+    verifier: D, found: list[D], answers: list[D], diff: str, opening: str = VERIFY
+) -> None:
+    """The verifier's verdicts set on the error and warning claims of <found>, then on the <answers>, numbered after them in one request
+    after its <opening>: VERIFY's, or the judge's (2179)."""
     # each is unconfirmed until the verifier answers for it, printed a warning with no answer (spec 1736); an info is never sent (1784)
     claims = [x for x in found if findings.level(x.get("severity", "")) != "info"]
     for x in claims:
         x["verdict"] = "unconfirmed"
     if items := claims + answers:
         listed = "".join(f"{n}. {claim_of(x)}\n" for n, x in enumerate(items, 1))
-        asked = VERIFY + listed + "The diff:\n" + diff
+        asked = opening + listed + diff
         verdicts(items, answer(verifier, asked, "verdicts"), verifier["model"])
 
 
-def answer(role, prompt, field, failed=None):
-    """The <field> of the JSON object the model answered, fenced or not. A failed call or another answer raises <failed>, else is none."""
+def answer(
+    role: D,
+    prompt: str,
+    field: str,
+    failed: type[Exception] | None = None,
+    tree: Path | None = None,
+) -> Any:
+    """The <field> of the JSON object the model answered, fenced or not. A failed call or another answer raises <failed>, else is none.
+    A panel's reader is asked in the change's <tree> and waited for READING seconds (2177)."""
+    wait = READING if tree else 600
     try:
-        text = asked(role["cli"], prompt) if "cli" in role else called(role, prompt)
+        text = (
+            asked(role["cli"], prompt, tree, wait)
+            if "cli" in role
+            else called(role, prompt, wait)
+        )
         return json.loads(text[text.index("{") : text.rindex("}") + 1])[field]
     except (
         OSError,
@@ -2707,37 +2841,39 @@ def answer(role, prompt, field, failed=None):
         return []
 
 
-def asked(cli: list[str], prompt: str) -> str:
-    """A signed-in CLI's answer, asked in an empty folder (no repository's files or settings) and marked so this package's hooks, which
-    its own session may start, return at once; a CLI signed out exits non-zero, no answer."""
+def asked(
+    cli: list[str], prompt: str, tree: Path | None = None, wait: float = 600
+) -> str:
+    """A signed-in CLI's answer, asked in an empty folder (no repository's files or settings), or a reader in the change's <tree>, and
+    marked so this package's hooks, which its own session may start, return at once; a CLI signed out exits non-zero, no answer."""
     with tempfile.TemporaryDirectory() as empty:
         env = {**os.environ, "RUDNIK_REVIEW_ASKING": "1"}
         return run(
             cli,
             input=prompt,
-            cwd=empty,
+            cwd=tree or empty,
             env=env,
             check=True,
-            timeout=600,
+            timeout=wait,
             encoding="utf-8",
         ).stdout
 
 
-def called(role: D, prompt: str) -> str:
+def called(role: D, prompt: str, wait: float = 600) -> str:
     """The answer of review.toml's <role> over its vendor's API, with the developer's key from the environment: Anthropic's Messages API,
     whose text blocks are the answer and a refusal or a cut-off none, or else the OpenAI-compatible chat API."""
     key, base = os.environ[role["key_env"]], role.get("url", API.get(role["provider"]))
     ask = {"model": role["model"], "messages": [{"role": "user", "content": prompt}]}
     if role["provider"] != "anthropic":
         head = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-        said = post(base + "/chat/completions", ask, head)
+        said = post(base + "/chat/completions", ask, head, wait)
         return said["choices"][0]["message"]["content"]
     head = {
         "x-api-key": key,
         "anthropic-version": VERSION,
         "content-type": "application/json",
     }
-    said = post(base + "/messages", ask | {"max_tokens": 16000}, head)
+    said = post(base + "/messages", ask | {"max_tokens": 16000}, head, wait)
     if said["stop_reason"] in ("refusal", "max_tokens"):
         # answer() says: <model> gave no answer: ValueError('refusal')
         raise ValueError(said["stop_reason"])

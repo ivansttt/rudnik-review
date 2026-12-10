@@ -79,6 +79,42 @@ Your changed files, formatted, then read by the analysers and, when an agent fin
 vendor than the change's; never on a commit, the pull request or a bare `rudnik-review`. It uses the CLI you are signed in to
 (Codex or Claude Code), never a key from us: with none, it is skipped and says so once.
 
+A team that accepts hosted models can list a panel of readers in `~/.config/rudnik-review/review.toml` instead. Opt-in only: every
+reader is sent the diff and reads the change's tree (the commit's or, with `--staged`, the index's files, in a temporary folder) through
+its CLI, so code leaves the box; the local pair below is the default and the only way it stays. Each reader reviews at once and may take
+up to 30 minutes. A spot `agree` readers name, in the same file within 10 lines, goes to the verifier with its file, and blocks when it
+confirms; the rest are dropped and counted. On 100 real commits, 50 bugs and 50 clean, three of 11 readers agreeing and then GPT-6 Astra
+caught 43 of the 50 bugs at 85% precision (21 of 25 at 89% on the half held back), where one reader alone peaked at 44%; a review cost
+about $0.14 in metered calls and took about 12 minutes, 25 at worst. With a `[judge]`, a spot `sure` (5) readers or more name still
+goes to the verifier, and those `agree` to `sure - 1` name go to the judge, one strict request for the whole change holding those spots,
+their files and the diff; a spot it confirms blocks too. Astra for the sure spots and an Opus judge for the rest caught 41 of the 50
+at 95% (20 of 25 at 93% on the half held back), about one judge call in two reviews, 45 seconds, no new real cost. The verifier and the
+judge must each be another vendor's than the change's author:
+
+    agree = 2
+    sure = 5
+    [[readers]]
+    provider = "anthropic-compatible"
+    model = "M"
+    cli = ["sh", "-c", "ANTHROPIC_BASE_URL=https://vendor.example/anthropic ANTHROPIC_AUTH_TOKEN=$KEY exec claude -p --model M --tools Read,Grep,Glob"]
+    [[readers]]
+    provider = "openai"
+    model = "codex"
+    cli = ["codex", "exec", "--sandbox", "read-only", "--skip-git-repo-check", "-"]
+    [[readers]]
+    provider = "mistral"
+    model = "mistral-large"
+    key_env = "MISTRAL_API_KEY"
+    url = "https://api.mistral.ai/v1"
+    [verifier]
+    provider = "openai"
+    model = "gpt-6-astra"
+    key_env = "OPENAI_API_KEY"
+    [judge]
+    provider = "anthropic"
+    model = "claude-opus"
+    cli = ["claude", "-p", "--model", "opus", "--tools", ""]
+
 Your own models, on any server speaking OpenAI's chat API (omlx, llama.cpp's, LM Studio, ollama), review each changed file freely and ask each learnt rule of the hunks it applies to, at no cost a call; a claim is kept when a thinking model traces it real (a Java claim it asks straight, yes or no), and what they find is a note worth a look that never blocks, but for the pair's claims both its models weigh real (below). Serve two, gemma-4-31B-it and Qwen3.8-27B: about 35 GB of weights at 4 bit, about 40 GB with their cache. Each reviews each file and Qwen3.8 traces; they found 73 of 85 real bugs at about two thirds precision, where qwen3-coder-next alone found 59:
 
     ollama pull hf.co/unsloth/gemma-4-31B-it-GGUF:Q4_K_M
